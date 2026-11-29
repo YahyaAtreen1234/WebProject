@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import Logo from '@/components/Logo';
 import { clearStoredUserAuth } from '@/lib/clientAuth';
 
 const userMenuItems = [
@@ -47,15 +46,9 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
       <header className="sticky top-0 z-40 bg-gradient-to-r from-midnight-900/95 to-sapphire-900/95 border-b border-sapphire-500/20 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            {/* Logo */}
-            <Logo
-              href="/"
-              size={40}
-              label="STONES LAND"
-              tagline="My Account"
-              labelClassName="text-h4 font-display text-gradient font-bold"
-              taglineClassName="text-xs text-gold-300"
-            />
+            <p className="shrink-0 text-sm font-bold uppercase tracking-wider text-white">
+              My Account
+            </p>
 
             {/* Desktop Menu */}
             <nav className="hidden lg:flex flex-1 items-center justify-center gap-1 overflow-x-auto">
