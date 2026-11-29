@@ -1,33 +1,43 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Logo from '@/components/Logo';
+import { clearStoredUserAuth } from '@/lib/clientAuth';
 
 const userMenuItems = [
-  { label: 'Dashboard', href: '/user/dashboard?tab=overview', icon: '📊' },
-  { label: 'My Orders', href: '/user/dashboard?tab=orders', icon: '📦' },
-  { label: 'Shipments', href: '/user/dashboard?tab=shipments', icon: '🚚' },
-  { label: 'Addresses', href: '/user/dashboard?tab=addresses', icon: '📍' },
-  { label: 'Payments', href: '/user/dashboard?tab=payments', icon: '💳' },
-  { label: 'Settings', href: '/user/dashboard?tab=settings', icon: '⚙️' },
+  { tab: 'overview', label: 'Dashboard', href: '/user/dashboard?tab=overview', icon: '📊' },
+  { tab: 'orders', label: 'My Orders', href: '/user/dashboard?tab=orders', icon: '📦' },
+  { tab: 'shipments', label: 'Shipments', href: '/user/dashboard?tab=shipments', icon: '🚚' },
+  { tab: 'addresses', label: 'Addresses', href: '/user/dashboard?tab=addresses', icon: '📍' },
+  { tab: 'payments', label: 'Payments', href: '/user/dashboard?tab=payments', icon: '💳' },
+  { tab: 'settings', label: 'Settings', href: '/user/dashboard?tab=settings', icon: '⚙️' },
 ];
 
 export default function UserLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
 
-  const isActive = (href: string) => pathname === href;
+  useEffect(() => {
+    const updateActiveTab = () => {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      setActiveTab(userMenuItems.some((item) => item.tab === tab) ? tab || 'overview' : 'overview');
+    };
+    updateActiveTab();
+    window.addEventListener('popstate', updateActiveTab);
+    return () => window.removeEventListener('popstate', updateActiveTab);
+  }, [pathname]);
 
   const handleLogout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-      localStorage.removeItem('userToken');
-      localStorage.removeItem('userInfo');
-      window.location.href = '/';
     } catch (error) {
       console.error('Logout error:', error);
+    } finally {
+      clearStoredUserAuth();
+      window.location.href = '/';
     }
   };
 
@@ -48,13 +58,14 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
             />
 
             {/* Desktop Menu */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden lg:flex flex-1 items-center justify-center gap-1 overflow-x-auto">
               {userMenuItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-4 py-2 rounded-lg font-semibold text-sm transition-all ${
-                    isActive(item.href)
+                  onClick={() => setActiveTab(item.tab)}
+                  className={`whitespace-nowrap px-3 py-2 rounded-lg font-semibold text-sm transition-all ${
+                    activeTab === item.tab
                       ? 'bg-sapphire-600 text-white'
                       : 'text-midnight-300 hover:text-white hover:bg-sapphire-500/20'
                   }`}
@@ -78,7 +89,9 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
               {/* Mobile Menu Button */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden p-2 rounded-lg hover:bg-sapphire-500/20 transition-all"
+                aria-label={isMobileMenuOpen ? 'Close account menu' : 'Open account menu'}
+                aria-expanded={isMobileMenuOpen}
+                className="lg:hidden p-2 rounded-lg hover:bg-sapphire-500/20 transition-all"
               >
                 <span className="text-xl">☰</span>
               </button>
@@ -87,14 +100,17 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
 
           {/* Mobile Menu */}
           {isMobileMenuOpen && (
-            <nav className="md:hidden pb-4 space-y-2 border-t border-sapphire-500/20 pt-4">
+            <nav className="lg:hidden pb-4 space-y-2 border-t border-sapphire-500/20 pt-4">
               {userMenuItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={() => {
+                    setActiveTab(item.tab);
+                    setIsMobileMenuOpen(false);
+                  }}
                   className={`block px-4 py-2 rounded-lg font-semibold text-sm transition-all ${
-                    isActive(item.href)
+                    activeTab === item.tab
                       ? 'bg-sapphire-600 text-white'
                       : 'text-midnight-300 hover:text-white hover:bg-sapphire-500/20'
                   }`}

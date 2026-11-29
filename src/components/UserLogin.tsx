@@ -48,7 +48,7 @@ export default function UserLogin() {
       }
 
       localStorage.setItem('userToken', data.token);
-      router.push('/dashboard');
+      router.push('/user/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -113,7 +113,7 @@ export default function UserLogin() {
 
             <div className="text-center">
               <p className="text-midnight-400 text-sm">
-                Don't have an account?{' '}
+                Don&apos;t have an account?{' '}
                 <Link href="/register" className="text-sapphire-400 hover:text-sapphire-300">
                   Create one
                 </Link>
