@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import Logo from '@/components/Logo';
 
 const adminMenuItems = [
   { label: 'Dashboard', href: '/admin/dashboard', icon: '📊' },
@@ -79,15 +78,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <header className="sticky top-0 z-40 bg-gradient-to-r from-midnight-900/95 to-sapphire-900/95 border-b border-sapphire-500/20 backdrop-blur-xl">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between h-16">
-              {/* Logo */}
-              <Logo
-                href="/admin/orders"
-                size={40}
-                label="STONES LAND"
-                tagline="Admin Panel"
-                labelClassName="text-h4 font-display text-gradient font-bold"
-                taglineClassName="text-xs text-gold-300"
-              />
+              <span className="text-h4 font-display text-gradient font-bold">
+                Admin Panel
+              </span>
 
               {/* Desktop Menu */}
               <nav className="hidden md:flex items-center gap-1">
