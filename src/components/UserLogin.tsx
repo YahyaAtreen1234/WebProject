@@ -73,8 +73,10 @@ export default function UserLogin() {
                 name="email"
                 value={formData.email}
                 onChange={handleInputChange}
+                autoComplete="username"
+                autoCapitalize="none"
                 placeholder="john@example.com"
-                className="w-full px-4 py-2 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500 focus:outline-none focus:border-sapphire-500"
+                className="w-full min-h-12 touch-manipulation px-4 py-2 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500 focus:outline-none focus:border-sapphire-500"
                 required
               />
             </div>
@@ -91,8 +93,9 @@ export default function UserLogin() {
                 name="password"
                 value={formData.password}
                 onChange={handleInputChange}
+                autoComplete="current-password"
                 placeholder="••••••••"
-                className="w-full px-4 py-2 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500 focus:outline-none focus:border-sapphire-500"
+                className="w-full min-h-12 touch-manipulation px-4 py-2 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500 focus:outline-none focus:border-sapphire-500"
                 required
               />
             </div>

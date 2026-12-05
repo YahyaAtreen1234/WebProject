@@ -107,9 +107,11 @@ export default function UnifiedLogin() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
                 placeholder="your@email.com"
                 required
-                className="w-full px-4 py-2.5 bg-midnight-800 border border-midnight-700 rounded-lg text-white placeholder-midnight-500 focus:border-sapphire-500 focus:outline-none transition-colors"
+                className="w-full min-h-12 touch-manipulation px-4 py-2.5 bg-midnight-800 border border-midnight-700 rounded-lg text-white placeholder-midnight-500 focus:border-sapphire-500 focus:outline-none transition-colors"
               />
               <p className="text-midnight-500 text-xs mt-1">Use your admin or user email</p>
             </div>
@@ -123,9 +125,10 @@ export default function UnifiedLogin() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   required
-                  className="w-full px-4 py-2.5 bg-midnight-800 border border-midnight-700 rounded-lg text-white placeholder-midnight-500 focus:border-sapphire-500 focus:outline-none transition-colors"
+                  className="w-full min-h-12 touch-manipulation px-4 py-2.5 pr-24 bg-midnight-800 border border-midnight-700 rounded-lg text-white placeholder-midnight-500 focus:border-sapphire-500 focus:outline-none transition-colors"
                 />
                 <button
                   type="button"

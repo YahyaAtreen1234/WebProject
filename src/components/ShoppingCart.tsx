@@ -40,50 +40,54 @@ export default function ShoppingCart() {
             {cart.items.map((item) => (
               <div
                 key={item.id}
-                className="card-glass p-6 border border-sapphire-500/20 flex items-center gap-6"
+                className="card-glass flex flex-col gap-4 border border-sapphire-500/20 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
               >
-                <div className="w-20 h-20 flex-shrink-0 flex items-center justify-center overflow-hidden rounded-lg bg-midnight-800 text-4xl">
-                  {item.image && /^(https?:|data:|\/)/.test(item.image) ? (
-                    <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                  ) : (
-                    item.image || '💎'
-                  )}
+                <div className="flex min-w-0 items-center gap-4 sm:flex-1">
+                  <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-midnight-800 text-4xl sm:h-20 sm:w-20">
+                    {item.image && /^(https?:|data:|\/)/.test(item.image) ? (
+                      <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                    ) : (
+                      item.image || '💎'
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-words text-white font-bold text-lg">{item.name}</h3>
+                    {(item.color || item.weight || item.origin) && (
+                      <p className="text-midnight-400 text-sm mt-1">
+                        {[item.color, item.weight, item.origin].filter(Boolean).join(' • ')}
+                      </p>
+                    )}
+                    <p className="text-sapphire-400 font-semibold mt-2">${item.price.toFixed(2)}</p>
+                  </div>
                 </div>
 
-                <div className="flex-1">
-                  <h3 className="text-white font-bold text-lg">{item.name}</h3>
-                  {(item.color || item.weight || item.origin) && (
-                    <p className="text-midnight-400 text-sm mt-1">
-                      {[item.color, item.weight, item.origin].filter(Boolean).join(' • ')}
-                    </p>
-                  )}
-                  <p className="text-sapphire-400 font-semibold mt-2">${item.price.toFixed(2)}</p>
-                </div>
+                <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-6">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <button
+                      onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
+                      className="px-3 py-1 bg-midnight-800 rounded hover:bg-midnight-700 transition-colors text-white"
+                    >
+                      −
+                    </button>
+                    <span className="text-white font-semibold min-w-12 text-center">{item.quantity}</span>
+                    <button
+                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                      className="px-3 py-1 bg-midnight-800 rounded hover:bg-midnight-700 transition-colors text-white"
+                    >
+                      +
+                    </button>
+                  </div>
 
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
-                    className="px-3 py-1 bg-midnight-800 rounded hover:bg-midnight-700 transition-colors text-white"
-                  >
-                    −
-                  </button>
-                  <span className="text-white font-semibold min-w-12 text-center">{item.quantity}</span>
-                  <button
-                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                    className="px-3 py-1 bg-midnight-800 rounded hover:bg-midnight-700 transition-colors text-white"
-                  >
-                    +
-                  </button>
-                </div>
-
-                <div className="text-right">
-                  <p className="text-white font-bold">${(item.price * item.quantity).toFixed(2)}</p>
-                  <button
-                    onClick={() => removeItem(item.id)}
-                    className="text-rose-400 hover:text-rose-300 text-sm font-semibold mt-2"
-                  >
-                    Remove
-                  </button>
+                  <div className="text-right whitespace-nowrap">
+                    <p className="text-white font-bold">${(item.price * item.quantity).toFixed(2)}</p>
+                    <button
+                      onClick={() => removeItem(item.id)}
+                      className="text-rose-400 hover:text-rose-300 text-sm font-semibold mt-2"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

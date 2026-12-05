@@ -85,7 +85,7 @@ function Label({ children }: { children: React.ReactNode }) {
 }
 
 const inputClass =
-  'w-full px-5 py-3 border border-gray-300 rounded-full text-[15px] text-black placeholder-gray-400 focus:outline-none focus:border-gray-800 transition-colors';
+  'w-full touch-manipulation px-5 py-3 border border-gray-300 rounded-full text-[15px] text-black placeholder-gray-400 focus:outline-none focus:border-gray-800 transition-colors';
 
 function EyeIcon({ off }: { off: boolean }) {
   return (
@@ -408,7 +408,7 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`fixed right-0 top-0 z-[101] flex h-full w-full max-w-[420px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
+        className={`fixed right-0 top-0 z-[101] flex h-screen h-[100dvh] w-full max-w-[420px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
           open ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -432,7 +432,7 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
         </div>
 
         {/* Body */}
-        <div ref={bodyRef} className="flex-1 overflow-y-auto px-7 py-7">
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-7">
           {error && (
             <div className="mb-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
