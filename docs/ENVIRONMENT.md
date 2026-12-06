@@ -142,6 +142,9 @@ To offer bank transfer, set `BANK_TRANSFER_INSTRUCTIONS` to the transfer details
 ### EMAIL SERVICE (SMTP)
 
 Configuration for sending emails (order confirmations, password resets, etc).
+Password recovery requires working SMTP credentials; the app sends a six-digit
+code that expires after 10 minutes. After adding the password-reset token model
+to an existing database, run `npm run db:push` to create the table.
 
 #### `SMTP_HOST`
 

@@ -144,6 +144,11 @@ export default function UnifiedLogin() {
               {capsLock && (
                 <p className="text-gold-400 text-xs mt-2">⚠️ Caps Lock is on</p>
               )}
+              <div className="text-right">
+                <Link href="/forgot-password" className="text-xs text-sapphire-400 hover:text-sapphire-300">
+                  Forgot password?
+                </Link>
+              </div>
             </div>
 
             {/* Submit Button */}
@@ -190,7 +195,7 @@ export default function UnifiedLogin() {
         {/* Footer */}
         <div className="mt-6 text-center text-midnight-400 text-sm">
           <p>
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link href="/" className="text-sapphire-400 hover:text-sapphire-300 font-semibold">
               Back to Home
             </Link>

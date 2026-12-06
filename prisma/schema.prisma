@@ -34,11 +34,26 @@ model User {
   supportTickets      SupportTicket[]
   productComparisons  ProductComparison[]
   reviews             ProductReview[]
+  passwordResetToken  PasswordResetToken?
 
   @@index([email])
   @@index([emailVerified])
   @@index([role])
   @@index([status])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
 
 model Wishlist {

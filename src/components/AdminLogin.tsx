@@ -119,6 +119,12 @@ export default function AdminLogin() {
               />
             </div>
 
+            <div className="text-right">
+              <Link href="/admin/forgot-password" className="text-sm text-sapphire-400 hover:text-sapphire-300">
+                Forgot password?
+              </Link>
+            </div>
+
             {error && (
               <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-lg">
                 <p className="text-rose-400 text-sm">{error}</p>
