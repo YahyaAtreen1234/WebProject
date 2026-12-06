@@ -271,7 +271,7 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
 
     notifyUserAuthChanged();
     onClose();
-    router.push(isAdmin ? '/admin/dashboard' : '/user/dashboard');
+    router.push(isAdmin ? '/admin/dashboard' : '/');
     router.refresh();
     return true;
   };

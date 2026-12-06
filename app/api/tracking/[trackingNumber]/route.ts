@@ -2,6 +2,8 @@ import { prisma } from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
 import { NextRequest, NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
 const VALID_STATUSES = ['pending', 'picked', 'in_transit', 'out_for_delivery', 'delivered', 'failed'];
 
 export async function PUT(
@@ -11,10 +13,10 @@ export async function PUT(
   try {
     // Verify admin authentication
     const token = request.headers.get('Authorization')?.replace('Bearer ', '');
-    if (!token || !verifyToken(token)) {
+    if (!token || !verifyToken(token)?.adminId) {
       return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
+        { error: 'Admin access required' },
+        { status: 403 }
       );
     }
 
@@ -55,15 +57,19 @@ export async function PUT(
       data: {
         status,
         currentLocation: location,
-        latitude: latitude || undefined,
-        longitude: longitude || undefined,
-        actualDelivery: actualDelivery ? new Date(actualDelivery) : undefined,
+        latitude: latitude ?? undefined,
+        longitude: longitude ?? undefined,
+        actualDelivery: actualDelivery
+          ? new Date(actualDelivery)
+          : status === 'delivered' && !delivery.actualDelivery
+          ? new Date()
+          : undefined,
         trackingHistory: {
           create: {
             status,
             location,
-            latitude: latitude || undefined,
-            longitude: longitude || undefined,
+            latitude: latitude ?? undefined,
+            longitude: longitude ?? undefined,
             description: description || `Status updated to ${status}`,
           },
         },

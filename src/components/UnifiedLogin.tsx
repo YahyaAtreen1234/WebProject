@@ -64,7 +64,7 @@ export default function UnifiedLogin() {
           email: account.email,
           role: account.role,
         }));
-        router.push('/user/dashboard');
+        router.push('/');
       }
     } catch (err) {
       setError('Login failed. Please try again.');

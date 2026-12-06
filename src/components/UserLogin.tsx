@@ -48,7 +48,7 @@ export default function UserLogin() {
       }
 
       localStorage.setItem('userToken', data.token);
-      router.push('/user/dashboard');
+      router.push('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {

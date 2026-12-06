@@ -10,6 +10,7 @@ export default function TrackPage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (trackingNumber.trim()) {
+      setTrackingNumber(trackingNumber.trim().toUpperCase());
       setSubmitted(true);
     }
   };
@@ -21,7 +22,7 @@ export default function TrackPage() {
         <div className="text-center mb-12">
           <h1 className="mb-4 text-4xl md:text-5xl">Track Your Delivery</h1>
           <p className="text-lg text-midnight-200 max-w-2xl mx-auto">
-            Enter your tracking number to see real-time updates on your precious gemstone delivery
+            Enter your tracking number. New recorded delivery updates appear automatically every 30 seconds.
           </p>
         </div>
 
@@ -31,9 +32,10 @@ export default function TrackPage() {
             <div className="relative">
               <input
                 type="text"
-                placeholder="Enter tracking number (e.g., TRK-2024-001234)"
+                placeholder="e.g., TRK-YYYYMMDD-A1B2"
                 value={trackingNumber}
-                onChange={(e) => setTrackingNumber(e.target.value)}
+                onChange={(e) => setTrackingNumber(e.target.value.toUpperCase())}
+                required
                 className="w-full px-6 py-4 rounded-lg bg-midnight-800/50 border border-sapphire-500/30 text-white placeholder-midnight-400 focus:outline-none focus:border-sapphire-400 focus:ring-2 focus:ring-sapphire-400/50"
               />
               <button
@@ -44,7 +46,7 @@ export default function TrackPage() {
               </button>
             </div>
             <p className="text-sm text-midnight-400">
-              💡 Tip: You can find your tracking number in your order confirmation email
+              Find this number in your shipping confirmation or order details. Updates appear after a carrier or store-team scan is recorded; live GPS is not connected.
             </p>
           </form>
         </div>
@@ -63,25 +65,25 @@ export default function TrackPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="card-glass backdrop-blur-md p-8 rounded-2xl text-center">
               <div className="text-4xl mb-4">📍</div>
-              <h3 className="font-bold text-white mb-2">Real-time Tracking</h3>
+              <h3 className="font-bold text-white mb-2">Automatic Refresh</h3>
               <p className="text-sm text-midnight-300">
-                Track your package in real-time with GPS coordinates and location updates
+                This page checks for recorded tracking updates every 30 seconds.
               </p>
             </div>
 
             <div className="card-glass backdrop-blur-md p-8 rounded-2xl text-center">
               <div className="text-4xl mb-4">🚚</div>
-              <h3 className="font-bold text-white mb-2">Multiple Carriers</h3>
+              <h3 className="font-bold text-white mb-2">Shipment Details</h3>
               <p className="text-sm text-midnight-300">
-                Supported carriers: FedEx, UPS, DHL, and local delivery services
+                See the carrier, estimated delivery date, and posted shipment history.
               </p>
             </div>
 
             <div className="card-glass backdrop-blur-md p-8 rounded-2xl text-center">
               <div className="text-4xl mb-4">🔔</div>
-              <h3 className="font-bold text-white mb-2">Notifications</h3>
+              <h3 className="font-bold text-white mb-2">Need Help?</h3>
               <p className="text-sm text-midnight-300">
-                Get SMS and email updates at every delivery milestone
+                Contact support with your tracking number if an update looks incorrect.
               </p>
             </div>
           </div>
