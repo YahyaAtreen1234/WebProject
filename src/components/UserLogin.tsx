@@ -85,7 +85,7 @@ export default function UserLogin() {
               <div className="flex justify-between items-center mb-2">
                 <label className="text-sm text-midnight-300">Password *</label>
                 <Link href="/forgot-password" className="text-xs text-sapphire-400 hover:text-sapphire-300">
-                  Forgot password?
+                  Forget Password
                 </Link>
               </div>
               <input

@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcryptjs from 'bcryptjs';
 import { prisma } from '@/lib/db';
 import { isEmailConfigured, sendPasswordResetEmail } from '@/lib/email';
+import {
+  findUserForPasswordReset,
+  isValidRecoveryIdentifier,
+} from '@/lib/password-reset';
 
 const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const REQUEST_COOLDOWN_MS = 60 * 1000;
@@ -17,16 +21,17 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const email = typeof body.email === 'string' ? body.email.trim() : '';
+    const identifier =
+      typeof body.identifier === 'string' ? body.identifier.trim() : '';
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ error: 'Enter a valid email address' }, { status: 400 });
+    if (!isValidRecoveryIdentifier(identifier)) {
+      return NextResponse.json(
+        { error: 'Enter a valid phone number or email address' },
+        { status: 400 }
+      );
     }
 
-    const user = await prisma.user.findFirst({
-      where: { email: { equals: email, mode: 'insensitive' } },
-      select: { id: true, email: true },
-    });
+    const user = await findUserForPasswordReset(identifier);
 
     if (!user) {
       return NextResponse.json({

@@ -500,11 +500,11 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
                     Remember me
                   </label>
                   <Link
-                    href="/support"
+                    href="/forgot-password"
                     onClick={onClose}
                     className="text-[15px] text-black underline-offset-2 hover:underline"
                   >
-                    Lost your password?
+                    Forget Password
                   </Link>
                 </div>
               </form>

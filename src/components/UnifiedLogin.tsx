@@ -146,7 +146,7 @@ export default function UnifiedLogin() {
               )}
               <div className="text-right">
                 <Link href="/forgot-password" className="text-xs text-sapphire-400 hover:text-sapphire-300">
-                  Forgot password?
+                  Forget Password
                 </Link>
               </div>
             </div>

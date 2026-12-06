@@ -1,13 +1,14 @@
 # Password recovery
 
-Password recovery uses a one-time code sent to the email address on the account.
-Phone/SMS recovery and recovery of a forgotten email address are not supported.
+Password recovery lets you identify your account using its registered email or
+phone number. The one-time code is sent to the email address on the account;
+SMS recovery and recovery of a forgotten email address are not supported.
 
 ## Reset a password
 
 1. Open **Forgot password?** from `/user/login`, `/login`, or `/admin/login`.
-2. Enter the email address used for the account.
-3. Enter the six-digit code sent to that email.
+2. Enter the account email address or phone number.
+3. Enter the six-digit code sent to the account email.
 4. Choose a new password and sign in again.
 
 The code expires after 10 minutes, can be attempted at most five times, and is

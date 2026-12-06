@@ -10,7 +10,7 @@ export default function ForgotPassword() {
   const pathname = usePathname();
   const loginHref = pathname.startsWith('/admin') ? '/admin/login' : '/user/login';
   const [step, setStep] = useState<Step>('email');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -28,13 +28,13 @@ export default function ForgotPassword() {
       const response = await fetch('/api/auth/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ identifier }),
       });
       const data = await response.json();
 
       if (!response.ok) throw new Error(data.error || 'Unable to send a verification code');
 
-      setMessage('If an account exists for this email, a verification code has been sent.');
+      setMessage('If an account exists, a verification code has been sent to its registered email.');
       setStep('verify');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send a verification code');
@@ -52,7 +52,7 @@ export default function ForgotPassword() {
       const response = await fetch('/api/auth/forgot-password/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code }),
+        body: JSON.stringify({ identifier, code }),
       });
       const data = await response.json();
 
@@ -82,7 +82,7 @@ export default function ForgotPassword() {
       const response = await fetch('/api/auth/forgot-password/reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code, password: newPassword }),
+        body: JSON.stringify({ identifier, code, password: newPassword }),
       });
       const data = await response.json();
 
@@ -104,7 +104,7 @@ export default function ForgotPassword() {
             <span className="text-3xl" aria-hidden="true">🔐</span>
           </div>
           <h1 className="text-4xl font-bold text-white mb-2">Reset Password</h1>
-          <p className="text-sapphire-300">Verify your email to recover your account</p>
+          <p className="text-sapphire-300">Verify your account to reset your password</p>
         </div>
 
         <div className="card-glass backdrop-blur-md p-8 rounded-2xl border border-sapphire-500/20 shadow-2xl">
@@ -151,20 +151,23 @@ export default function ForgotPassword() {
           {step === 'email' && (
             <form onSubmit={submitRequest} className="space-y-5">
               <div>
-                <label htmlFor="recovery-email" className="block text-sm font-semibold text-white mb-2">
-                  Account email address
+                <label htmlFor="recovery-identifier" className="block text-sm font-semibold text-white mb-2">
+                  Phone number or account email
                 </label>
                 <input
-                  id="recovery-email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  autoComplete="email"
+                  id="recovery-identifier"
+                  type="text"
+                  value={identifier}
+                  onChange={(event) => setIdentifier(event.target.value)}
+                  placeholder="you@example.com or +1 555 123 4567"
+                  autoComplete="username"
                   disabled={loading}
                   className="w-full px-4 py-3 bg-midnight-800/50 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-400 focus:outline-none focus:border-sapphire-400 disabled:opacity-50"
                   required
                 />
+                <p className="text-xs text-midnight-400 mt-2">
+                  We&apos;ll email the code to the address registered on your account.
+                </p>
               </div>
               <button
                 type="submit"
@@ -183,7 +186,7 @@ export default function ForgotPassword() {
                   6-digit verification code
                 </label>
                 <p className="text-xs text-midnight-400 mb-3">
-                  Check {email} for your code. It expires in 10 minutes.
+                  Check the email address registered on your account. The code expires in 10 minutes.
                 </p>
                 <input
                   id="recovery-code"
@@ -216,7 +219,7 @@ export default function ForgotPassword() {
                 }}
                 className="w-full px-4 py-3 bg-midnight-800/50 border border-sapphire-500/30 rounded-lg text-white hover:border-sapphire-400 transition-all"
               >
-                Use a different email
+                Use a different phone or email
               </button>
             </form>
           )}

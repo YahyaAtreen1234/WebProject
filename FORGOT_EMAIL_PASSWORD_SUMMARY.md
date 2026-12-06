@@ -1,8 +1,9 @@
 # Password reset implementation
 
 The password reset flow is available from the customer and admin login screens.
-It sends a six-digit one-time code to the account email, verifies that code, and
-then allows the user to set a new password.
+Users can find their account with its email address or phone number. The
+six-digit one-time code is sent to the email address on the account, then the
+verified user can set a new password.
 
 ## Security and expiry
 
