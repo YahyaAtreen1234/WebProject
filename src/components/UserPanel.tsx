@@ -717,14 +717,29 @@ export default function UserPanel() {
               <p className="mb-5 mt-1 text-sm text-midnight-400">Confirm your current password before choosing a new one.</p>
               <div className="space-y-4">
                 <FormField label="Current password">
-                  <input required type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className={inputClassName} />
+                  <PasswordInput
+                    label="current password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                  />
                 </FormField>
                 <FormField label="New password">
-                  <input required type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className={inputClassName} />
+                  <PasswordInput
+                    label="new password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                  />
                   <span className="mt-1 block text-xs text-midnight-500">At least 8 characters, including upper/lowercase, a number, and a special character.</span>
                 </FormField>
                 <FormField label="Confirm new password">
-                  <input required type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className={inputClassName} />
+                  <PasswordInput
+                    label="confirm password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                  />
                 </FormField>
                 <button type="submit" disabled={savingPassword} className="w-full rounded-lg border border-sapphire-400/30 bg-sapphire-500/10 px-5 py-3 font-semibold text-sapphire-100 transition hover:bg-sapphire-500/20 disabled:opacity-60">
                   {savingPassword ? 'Updating password…' : 'Update password'}
@@ -739,6 +754,56 @@ export default function UserPanel() {
 }
 
 const inputClassName = 'w-full rounded-lg border border-sapphire-500/20 bg-midnight-950 px-3.5 py-3 text-sm text-white outline-none transition focus:border-sapphire-400';
+
+function PasswordInput({
+  label,
+  autoComplete,
+  value,
+  onChange,
+}: {
+  label: string;
+  autoComplete: string;
+  value: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="relative">
+      <input
+        required
+        type={visible ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={onChange}
+        className={`${inputClassName} pr-12`}
+      />
+      <button
+        type="button"
+        aria-label={`${visible ? 'Hide' : 'Show'} ${label}`}
+        aria-pressed={visible}
+        onClick={() => setVisible((current) => !current)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-midnight-400 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sapphire-400"
+      >
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+          <circle cx="12" cy="12" r="3" />
+          {visible && <path d="m3 3 18 18" />}
+        </svg>
+      </button>
+    </div>
+  );
+}
 
 function FormField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
