@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface Product {
   id: string;
@@ -88,10 +88,66 @@ function ProductCard({ product }: { product: Product }) {
   );
 }
 
+function HomepageVideo({ banner }: { banner: Banner }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (!('IntersectionObserver' in window)) {
+      void video.play().catch((error) => {
+        console.error('[Home] Homepage video autoplay failed:', error);
+      });
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry) return;
+
+      if (entry.isIntersecting) {
+        void video.play().catch((error) => {
+          console.error('[Home] Homepage video autoplay failed:', error);
+        });
+      } else {
+        video.pause();
+      }
+    }, { threshold: 0.25 });
+
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [banner.image]);
+
+  return (
+    <section className="px-4 pt-4 sm:px-6" aria-label={banner.title}>
+      <div className="relative mx-auto aspect-video max-w-7xl overflow-hidden rounded-lg bg-neutral-950">
+        <video
+          ref={videoRef}
+          src={banner.image || undefined}
+          autoPlay
+          muted
+          loop
+          playsInline
+          controls
+          preload="metadata"
+          aria-label={banner.title}
+          onError={() => console.error('[Home] Homepage video failed to load.')}
+          className="h-full w-full object-cover"
+        />
+        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent px-5 py-5 text-white sm:px-8 sm:py-7">
+          <h2 className="font-display text-2xl sm:text-4xl">{banner.title}</h2>
+          {banner.subtitle && <p className="mt-1 text-sm text-white/85 sm:text-base">{banner.subtitle}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [promoBanners, setPromoBanners] = useState<Banner[]>([]);
+  const [homepageVideo, setHomepageVideo] = useState<Banner | null>(null);
   const [loading, setLoading] = useState(true);
   const [promoIndex, setPromoIndex] = useState(0);
   const [promotions, setPromotions] = useState<Slide[]>([]);
@@ -144,11 +200,12 @@ export default function Home() {
 
   const fetchProducts = async () => {
     try {
-      const [allResponse, featuredResponse, heroResponse, promoResponse] = await Promise.all([
+      const [allResponse, featuredResponse, heroResponse, promoResponse, videoResponse] = await Promise.all([
         fetch('/api/products'),
         fetch('/api/products?featured=true'),
         fetch('/api/banners?type=hero'),
         fetch('/api/banners?type=promo'),
+        fetch('/api/banners?type=video'),
       ]);
 
       let adminSlides: Slide[] = [];
@@ -169,6 +226,15 @@ export default function Home() {
       if (promoResponse.ok) {
         const banners = await promoResponse.json();
         if (Array.isArray(banners)) setPromoBanners(banners.slice(0, 2));
+      }
+
+      if (videoResponse.ok) {
+        const videos = await videoResponse.json();
+        if (Array.isArray(videos)) {
+          setHomepageVideo(
+            videos.find((banner: Banner) => banner.type === 'video' && banner.image) || null
+          );
+        }
       }
 
       let dealSlides: Slide[] = [];
@@ -234,6 +300,8 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white">
+      {homepageVideo?.image && <HomepageVideo banner={homepageVideo} />}
+
       {/* Hero — slides are managed in Admin → Banners */}
       {slide && (
         <section

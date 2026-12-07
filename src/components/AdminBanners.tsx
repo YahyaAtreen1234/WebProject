@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ImageUploader from './ImageUploader';
 import { getStoredAdminToken } from '@/lib/clientAuth';
+import { isSupportedVideoUrl } from '@/lib/video';
 
 interface Banner {
   id: string;
@@ -31,6 +32,11 @@ const BANNER_TYPES = [
     id: 'hero',
     label: '🖼️ Homepage Carousel',
     hint: 'Large rotating banner at the top of the homepage.',
+  },
+  {
+    id: 'video',
+    label: '🎬 Homepage Video',
+    hint: 'Muted autoplay video shown at the top of the homepage. Use a direct HTTPS MP4 or WebM URL.',
   },
   {
     id: 'promo',
@@ -123,6 +129,9 @@ export default function AdminBanners() {
 
     if (!formData.title.trim()) return setError('Title is required');
     if (!formData.type) return setError('Banner type is required');
+    if (formData.type === 'video' && !isSupportedVideoUrl(formData.image.trim())) {
+      return setError('Enter a direct HTTPS MP4 or WebM URL. YouTube and Google Drive page links are not supported.');
+    }
 
     try {
       const savedToken = getStoredAdminToken() || token;
@@ -276,7 +285,7 @@ export default function AdminBanners() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-white mb-2">Where should it show?</label>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {BANNER_TYPES.map((t) => (
                   <button
                     key={t.id}
@@ -300,7 +309,9 @@ export default function AdminBanners() {
               placeholder={
                 formData.type === 'announcement'
                   ? 'Message (e.g. Subscribe to our newsletter and get 10% off)'
-                  : 'Banner headline (e.g. FREE WORLDWIDE SHIPPING)'
+                  : formData.type === 'video'
+                    ? 'Video section title (e.g. Our Story)'
+                    : 'Banner headline (e.g. FREE WORLDWIDE SHIPPING)'
               }
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
@@ -318,52 +329,75 @@ export default function AdminBanners() {
               />
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input
-                type="text"
-                placeholder="Link URL (e.g. /shop)"
-                value={formData.link}
-                onChange={(e) => setFormData({ ...formData, link: e.target.value })}
-                className={inputClass}
-              />
-              {formData.type !== 'announcement' && (
+            {formData.type !== 'video' && (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <input
                   type="text"
-                  placeholder="Button text (e.g. Shop Now)"
-                  value={formData.buttonText}
-                  onChange={(e) => setFormData({ ...formData, buttonText: e.target.value })}
+                  placeholder="Link URL (e.g. /shop)"
+                  value={formData.link}
+                  onChange={(e) => setFormData({ ...formData, link: e.target.value })}
                   className={inputClass}
                 />
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-white mb-2">Colour</label>
-              <div className="flex flex-wrap gap-2">
-                {COLOR_PRESETS.map((c) => (
-                  <button
-                    key={c.value}
-                    type="button"
-                    onClick={() => setFormData({ ...formData, bgColor: c.value })}
-                    className={`px-4 py-2 rounded-lg border text-sm font-semibold bg-gradient-to-r ${c.value} ${
-                      formData.bgColor === c.value
-                        ? 'border-white text-black'
-                        : 'border-transparent text-black/70 opacity-60 hover:opacity-100'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
+                {formData.type !== 'announcement' && (
+                  <input
+                    type="text"
+                    placeholder="Button text (e.g. Shop Now)"
+                    value={formData.buttonText}
+                    onChange={(e) => setFormData({ ...formData, buttonText: e.target.value })}
+                    className={inputClass}
+                  />
+                )}
               </div>
-            </div>
+            )}
 
-            {formData.type !== 'announcement' && (
+            {formData.type !== 'video' && (
+              <div>
+                <label className="block text-sm font-medium text-white mb-2">Colour</label>
+                <div className="flex flex-wrap gap-2">
+                  {COLOR_PRESETS.map((c) => (
+                    <button
+                      key={c.value}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, bgColor: c.value })}
+                      className={`px-4 py-2 rounded-lg border text-sm font-semibold bg-gradient-to-r ${c.value} ${
+                        formData.bgColor === c.value
+                          ? 'border-white text-black'
+                          : 'border-transparent text-black/70 opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {formData.type === 'video' ? (
+              <div>
+                <label className="block text-sm font-medium text-white mb-2" htmlFor="homepage-video-url">
+                  Direct video URL
+                </label>
+                <input
+                  id="homepage-video-url"
+                  type="url"
+                  value={formData.image}
+                  onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                  placeholder="https://example.com/homepage-video.mp4"
+                  required
+                  className={inputClass}
+                />
+                <p className="mt-2 text-xs text-midnight-400">
+                  Use a publicly accessible HTTPS MP4 or WebM file URL, not a YouTube, Vimeo, or Google Drive page link.
+                  The video autoplays muted; visitors can use its controls to unmute or pause.
+                </p>
+              </div>
+            ) : formData.type !== 'announcement' ? (
               <ImageUploader
                 label="Banner Image"
                 onImageSelect={(url) => setFormData({ ...formData, image: url })}
                 currentImage={formData.image}
               />
-            )}
+            ) : null}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -467,7 +501,9 @@ export default function AdminBanners() {
               className="card-glass p-4 border border-sapphire-500/20 flex items-center gap-4"
             >
               <div className="w-24 h-16 rounded-lg overflow-hidden bg-midnight-800 flex items-center justify-center flex-shrink-0">
-                {banner.image ? (
+                {banner.type === 'video' ? (
+                  <span className="text-2xl" aria-hidden="true">🎬</span>
+                ) : banner.image ? (
                   <img src={banner.image} alt={banner.title} className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-2xl">

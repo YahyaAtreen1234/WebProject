@@ -20,7 +20,7 @@ export default function AdminLogin() {
     try {
       console.log('[AdminLogin] Starting login process...');
       
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
+import { isSupportedVideoUrl } from '@/lib/video';
 
 function verifyAdmin(request: NextRequest) {
   try {
@@ -70,6 +71,13 @@ export async function POST(request: NextRequest) {
     if (!type || !title) {
       return NextResponse.json(
         { error: 'Banner type and title are required' },
+        { status: 400 }
+      );
+    }
+
+    if (type === 'video' && !isSupportedVideoUrl(image)) {
+      return NextResponse.json(
+        { error: 'Homepage videos require a valid HTTPS video URL' },
         { status: 400 }
       );
     }
