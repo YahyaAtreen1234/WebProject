@@ -102,8 +102,10 @@ export default function UnifiedLogin() {
           <form onSubmit={handleLogin} className="space-y-4 mb-6">
             {/* Email */}
             <div>
-              <label className="block text-white font-semibold text-sm mb-2">Email Address</label>
+              <label htmlFor="unified-login-email" className="block text-white font-semibold text-sm mb-2">Email Address</label>
               <input
+                id="unified-login-email"
+                name="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -118,9 +120,11 @@ export default function UnifiedLogin() {
 
             {/* Password */}
             <div>
-              <label className="block text-white font-semibold text-sm mb-2">Password</label>
+              <label htmlFor="unified-login-password" className="block text-white font-semibold text-sm mb-2">Password</label>
               <div className="relative">
                 <input
+                  id="unified-login-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

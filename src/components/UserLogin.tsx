@@ -67,8 +67,9 @@ export default function UserLogin() {
         <div className="card-glass p-8 border border-sapphire-500/20">
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-sm text-midnight-300 mb-2">Email Address *</label>
+              <label htmlFor="user-login-email" className="block text-sm text-midnight-300 mb-2">Email Address *</label>
               <input
+                id="user-login-email"
                 type="email"
                 name="email"
                 value={formData.email}
@@ -83,12 +84,13 @@ export default function UserLogin() {
 
             <div>
               <div className="flex justify-between items-center mb-2">
-                <label className="text-sm text-midnight-300">Password *</label>
+                <label htmlFor="user-login-password" className="text-sm text-midnight-300">Password *</label>
                 <Link href="/forgot-password" className="text-xs text-sapphire-400 hover:text-sapphire-300">
                   Forget Password
                 </Link>
               </div>
               <input
+                id="user-login-password"
                 type="password"
                 name="password"
                 value={formData.password}

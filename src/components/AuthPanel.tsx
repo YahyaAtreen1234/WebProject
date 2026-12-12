@@ -76,9 +76,9 @@ function Recaptcha({ onChange }: { onChange: (token: string) => void }) {
 /*  Small presentational helpers                                              */
 /* -------------------------------------------------------------------------- */
 
-function Label({ children }: { children: React.ReactNode }) {
+function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   return (
-    <label className="block text-[15px] text-gray-800 mb-2">
+    <label htmlFor={htmlFor} className="block text-[15px] text-gray-800 mb-2">
       {children} <span className="text-red-600">*</span>
     </label>
   );
@@ -101,15 +101,18 @@ function PasswordField({
   value,
   onChange,
   autoComplete,
+  id,
 }: {
   value: string;
   onChange: (v: string) => void;
   autoComplete: string;
+  id?: string;
 }) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
       <input
+        id={id}
         type={visible ? 'text' : 'password'}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -449,8 +452,9 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
             <>
               <form onSubmit={handleLogin} className="space-y-5">
                 <div>
-                  <Label>Username or email address</Label>
+                  <Label htmlFor="auth-login-username">Username or email address</Label>
                   <input
+                    id="auth-login-username"
                     ref={firstFieldRef}
                     type="text"
                     value={identifier}
@@ -462,8 +466,9 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
                 </div>
 
                 <div>
-                  <Label>Password</Label>
+                  <Label htmlFor="auth-login-password">Password</Label>
                   <PasswordField
+                    id="auth-login-password"
                     value={loginPassword}
                     onChange={setLoginPassword}
                     autoComplete="current-password"
