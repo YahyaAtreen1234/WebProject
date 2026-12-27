@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ImageUploader from './ImageUploader';
 import { getStoredAdminToken } from '@/lib/clientAuth';
-import { isSupportedVideoUrl } from '@/lib/video';
+import { isValidHomepageVideoUrl } from '@/lib/video';
 
 interface Banner {
   id: string;
@@ -36,7 +36,7 @@ const BANNER_TYPES = [
   {
     id: 'video',
     label: '🎬 Homepage Video',
-    hint: 'Muted autoplay video shown at the top of the homepage. Use a direct HTTPS MP4 or WebM URL.',
+    hint: 'Video shown at the top of the homepage. Use a direct file or a share link from a video/social platform.',
   },
   {
     id: 'promo',
@@ -129,8 +129,8 @@ export default function AdminBanners() {
 
     if (!formData.title.trim()) return setError('Title is required');
     if (!formData.type) return setError('Banner type is required');
-    if (formData.type === 'video' && !isSupportedVideoUrl(formData.image.trim())) {
-      return setError('Enter a direct HTTPS MP4 or WebM URL. YouTube and Google Drive page links are not supported.');
+    if (formData.type === 'video' && !isValidHomepageVideoUrl(formData.image.trim())) {
+      return setError('Enter a valid HTTPS video or share link.');
     }
 
     try {
@@ -375,20 +375,21 @@ export default function AdminBanners() {
             {formData.type === 'video' ? (
               <div>
                 <label className="block text-sm font-medium text-white mb-2" htmlFor="homepage-video-url">
-                  Direct video URL
+                  Video or share URL
                 </label>
                 <input
                   id="homepage-video-url"
                   type="url"
                   value={formData.image}
                   onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                  placeholder="https://example.com/homepage-video.mp4"
+                  placeholder="YouTube, Google Drive, Instagram, TikTok, or HTTPS video link"
                   required
                   className={inputClass}
                 />
                 <p className="mt-2 text-xs text-midnight-400">
-                  Use a publicly accessible HTTPS MP4 or WebM file URL, not a YouTube, Vimeo, or Google Drive page link.
-                  The video autoplays muted; visitors can use its controls to unmute or pause.
+                  Supports direct MP4/WebM files, YouTube, Google Drive, Vimeo, Instagram, TikTok, Facebook, and X links.
+                  Other HTTPS links work when that site allows embedding. Make sure the video is public or shared with
+                  anyone who has the link. Autoplay and playback controls depend on the provider and browser.
                 </p>
               </div>
             ) : formData.type !== 'announcement' ? (

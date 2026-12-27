@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
-import { isSupportedVideoUrl } from '@/lib/video';
+import { isValidHomepageVideoUrl } from '@/lib/video';
 
 function verifyAdmin(request: NextRequest) {
   try {
@@ -75,9 +75,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (type === 'video' && !isSupportedVideoUrl(image)) {
+    if (type === 'video' && !isValidHomepageVideoUrl(image)) {
       return NextResponse.json(
-        { error: 'Homepage videos require a valid HTTPS video URL' },
+        { error: 'Homepage videos require a valid HTTPS video or share URL' },
         { status: 400 }
       );
     }

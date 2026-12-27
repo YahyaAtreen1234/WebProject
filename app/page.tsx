@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
+import { getHomepageVideoSource } from '@/lib/video';
 
 interface Product {
   id: string;
@@ -90,8 +91,13 @@ function ProductCard({ product }: { product: Product }) {
 
 function HomepageVideo({ banner }: { banner: Banner }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const source = getHomepageVideoSource(banner.image);
+  const sourceKind = source?.kind;
+  const sourceUrl = source?.src;
 
   useEffect(() => {
+    if (sourceKind !== 'file') return;
+
     const video = videoRef.current;
     if (!video) return;
 
@@ -116,24 +122,42 @@ function HomepageVideo({ banner }: { banner: Banner }) {
 
     observer.observe(video);
     return () => observer.disconnect();
-  }, [banner.image]);
+  }, [sourceKind, sourceUrl]);
+
+  if (!source) return null;
 
   return (
     <section className="px-4 pt-4 sm:px-6" aria-label={banner.title}>
       <div className="relative mx-auto aspect-video max-w-7xl overflow-hidden rounded-lg bg-neutral-950">
-        <video
-          ref={videoRef}
-          src={banner.image || undefined}
-          autoPlay
-          muted
-          loop
-          playsInline
-          controls
-          preload="metadata"
-          aria-label={banner.title}
-          onError={() => console.error('[Home] Homepage video failed to load.')}
-          className="h-full w-full object-cover"
-        />
+        {source.kind === 'file' ? (
+          <video
+            ref={videoRef}
+            src={source.src}
+            autoPlay
+            muted
+            loop
+            playsInline
+            controls
+            preload="metadata"
+            aria-label={banner.title}
+            onError={() => console.error('[Home] Homepage video failed to load.')}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <iframe
+            title={banner.title}
+            src={source.src}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            sandbox={
+              source.trustedProvider
+                ? 'allow-scripts allow-same-origin allow-presentation'
+                : 'allow-scripts allow-presentation'
+            }
+            className="h-full w-full border-0"
+          />
+        )}
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent px-5 py-5 text-white sm:px-8 sm:py-7">
           <h2 className="font-display text-2xl sm:text-4xl">{banner.title}</h2>
           {banner.subtitle && <p className="mt-1 text-sm text-white/85 sm:text-base">{banner.subtitle}</p>}
