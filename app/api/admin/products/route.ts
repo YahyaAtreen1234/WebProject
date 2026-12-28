@@ -76,13 +76,26 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { title, description, price, category, stock, image, featured } = body;
+    const { title, description, price, category, stock, image, featured, trackingNumber, dealDeadline } = body;
 
     if (!title || !description || price === undefined || !category) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
       );
+    }
+
+    // Check if tracking number is unique (if provided)
+    if (trackingNumber) {
+      const existing = await prisma.product.findFirst({
+        where: { trackingNumber },
+      });
+      if (existing) {
+        return NextResponse.json(
+          { error: 'Tracking number already exists. Please use a unique tracking number.' },
+          { status: 400 }
+        );
+      }
     }
 
     const product = await prisma.product.create({
@@ -94,13 +107,17 @@ export async function POST(request: NextRequest) {
         stock: parseInt(stock?.toString() || '0'),
         image: image || null,
         featured: featured || false,
+        trackingNumber: trackingNumber || null,
+        dealDeadline: dealDeadline ? new Date(dealDeadline) : null,
       },
     });
 
     return NextResponse.json(product, { status: 201 });
   } catch (error) {
+    console.error('[POST /api/admin/products] Error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to create product';
     return NextResponse.json(
-      { error: 'Failed to create product' },
+      { error: errorMessage },
       { status: 500 }
     );
   }

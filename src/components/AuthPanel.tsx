@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { notifyUserAuthChanged, pruneEphemeralAuth, setAuthPersistence } from '@/lib/clientAuth';
-import { verifyHuman, type HumanCheckPayload } from '@/lib/humanCheck';
 import Logo from '@/components/Logo';
 
 const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
@@ -77,16 +76,16 @@ function Recaptcha({ onChange }: { onChange: (token: string) => void }) {
 /*  Small presentational helpers                                              */
 /* -------------------------------------------------------------------------- */
 
-function Label({ children }: { children: React.ReactNode }) {
+function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   return (
-    <label className="block text-[15px] text-gray-800 mb-2">
+    <label htmlFor={htmlFor} className="block text-[15px] text-gray-800 mb-2">
       {children} <span className="text-red-600">*</span>
     </label>
   );
 }
 
 const inputClass =
-  'w-full px-5 py-3 border border-gray-300 rounded-full text-[15px] text-black placeholder-gray-400 focus:outline-none focus:border-gray-800 transition-colors';
+  'w-full touch-manipulation px-5 py-3 border border-gray-300 rounded-full text-[15px] text-black placeholder-gray-400 focus:outline-none focus:border-gray-800 transition-colors';
 
 function EyeIcon({ off }: { off: boolean }) {
   return (
@@ -102,15 +101,18 @@ function PasswordField({
   value,
   onChange,
   autoComplete,
+  id,
 }: {
   value: string;
   onChange: (v: string) => void;
   autoComplete: string;
+  id?: string;
 }) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
       <input
+        id={id}
         type={visible ? 'text' : 'password'}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -137,6 +139,7 @@ function PasswordField({
 export default function AuthPanel({ open, onClose, initialMode = 'signin' }: AuthPanelProps) {
   const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
   const [mounted, setMounted] = useState(false);
@@ -145,9 +148,6 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
-  const [captchaQuestion, setCaptchaQuestion] = useState('');
-  const [captchaAnswer, setCaptchaAnswer] = useState('');
-  const [showCaptcha, setShowCaptcha] = useState(true);
 
   // Sign in
   const [identifier, setIdentifier] = useState('');
@@ -172,9 +172,7 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
     (next: Mode) => {
       resetFeedback();
       setMode(next);
-      if (next !== 'verify') {
-        loadCaptcha();
-      }
+      if (next !== 'verify') setCaptchaToken('');
     },
     [resetFeedback]
   );
@@ -184,23 +182,7 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
   useEffect(() => {
     setMounted(true);
     pruneEphemeralAuth();
-    loadCaptcha();
   }, []);
-
-  const loadCaptcha = async () => {
-    try {
-      const response = await fetch('/api/captcha');
-      if (response.ok) {
-        const { token, question } = await response.json();
-        setCaptchaToken(token);
-        setCaptchaQuestion(question);
-        setCaptchaAnswer('');
-        setShowCaptcha(true);
-      }
-    } catch (error) {
-      console.error('[AuthPanel] Failed to load captcha:', error);
-    }
-  };
 
   // Close on Escape, lock background scroll, focus the first field.
   useEffect(() => {
@@ -230,6 +212,14 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
       resetFeedback();
     }
   }, [open, initialMode, resetFeedback]);
+
+  // The error banner renders at the top of the scrolling body. On the register
+  // form the submit button sits well below it, so a validation failure was
+  // invisible from where the customer was actually looking — the form simply
+  // appeared to do nothing.
+  useEffect(() => {
+    if (error) bodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [error]);
 
   const validatePassword = (password: string) => {
     if (password.length < 8) return 'Password must be at least 8 characters';
@@ -284,7 +274,7 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
 
     notifyUserAuthChanged();
     onClose();
-    router.push(isAdmin ? '/admin/dashboard' : '/user/dashboard');
+    router.push(isAdmin ? '/admin/dashboard' : '/');
     router.refresh();
     return true;
   };
@@ -292,27 +282,6 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     resetFeedback();
-
-    if (RECAPTCHA_SITE_KEY && !captchaToken) {
-      setError('Please confirm you are not a robot.');
-      return;
-    }
-
-    if (!RECAPTCHA_SITE_KEY) {
-      if (!captchaToken || !captchaAnswer) {
-        setError('Please complete the verification challenge.');
-        return;
-      }
-      const humanCheck = await verifyHuman({
-        captchaToken,
-        captchaAnswer,
-      });
-      if (!humanCheck.ok) {
-        setError(humanCheck.error || 'Verification failed. Please try again.');
-        loadCaptcha();
-        return;
-      }
-    }
 
     setLoading(true);
     try {
@@ -340,22 +309,6 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
       return setError('Please confirm you are not a robot.');
     }
 
-    if (!RECAPTCHA_SITE_KEY) {
-      if (!captchaToken || !captchaAnswer) {
-        setError('Please complete the verification challenge.');
-        return;
-      }
-      const humanCheck = await verifyHuman({
-        captchaToken,
-        captchaAnswer,
-      });
-      if (!humanCheck.ok) {
-        setError(humanCheck.error || 'Verification failed. Please try again.');
-        loadCaptcha();
-        return;
-      }
-    }
-
     setLoading(true);
     try {
       const response = await fetch('/api/auth/register', {
@@ -372,6 +325,19 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
       const data = await response.json();
       if (!response.ok) {
         setError(data.error || 'Registration failed');
+        return;
+      }
+
+      // When the server could not send a verification email it creates the
+      // account already verified, and routing to the code screen would strand
+      // the customer waiting on mail that will never arrive.
+      if (data.verificationRequired === false) {
+        const signedIn = await signIn(regEmail, regPassword, false);
+        if (signedIn) return;
+
+        setSuccess('Account created. You can sign in now.');
+        setIdentifier(regEmail);
+        setTimeout(() => switchMode('signin'), 1200);
         return;
       }
 
@@ -445,7 +411,7 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`fixed right-0 top-0 z-[101] flex h-full w-full max-w-[420px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
+        className={`fixed right-0 top-0 z-[101] flex h-screen h-[100dvh] w-full max-w-[420px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
           open ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -469,7 +435,7 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-7 py-7">
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-7">
           {error && (
             <div className="mb-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
@@ -486,8 +452,9 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
             <>
               <form onSubmit={handleLogin} className="space-y-5">
                 <div>
-                  <Label>Username or email address</Label>
+                  <Label htmlFor="auth-login-username">Username or email address</Label>
                   <input
+                    id="auth-login-username"
                     ref={firstFieldRef}
                     type="text"
                     value={identifier}
@@ -499,37 +466,33 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
                 </div>
 
                 <div>
-                  <Label>Password</Label>
+                  <Label htmlFor="auth-login-password">Password</Label>
                   <PasswordField
+                    id="auth-login-password"
                     value={loginPassword}
                     onChange={setLoginPassword}
                     autoComplete="current-password"
                   />
                 </div>
 
-                {!RECAPTCHA_SITE_KEY && showCaptcha && (
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-4">
-                    <p className="text-sm font-medium text-gray-700 mb-3">{captchaQuestion}</p>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={captchaAnswer}
-                      onChange={(e) => setCaptchaAnswer(e.target.value)}
-                      placeholder="Your answer"
-                      className={inputClass}
-                    />
-                  </div>
-                )}
-
                 <Recaptcha onChange={setCaptchaToken} />
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full rounded-md bg-red-600 py-4 text-[15px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loading ? 'Signing in…' : 'Log in'}
-                </button>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full rounded-md bg-red-600 py-4 text-[15px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loading ? 'Signing in…' : 'Log in'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('register')}
+                    className="w-full rounded-md border-2 border-black bg-white py-4 text-[15px] font-bold uppercase tracking-wide text-black transition-colors hover:bg-black hover:text-white"
+                  >
+                    Register
+                  </button>
+                </div>
 
                 <div className="flex items-center justify-between pt-1">
                   <label className="flex cursor-pointer items-center gap-2.5 text-[15px] text-gray-800">
@@ -542,46 +505,15 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
                     Remember me
                   </label>
                   <Link
-                    href="/support"
+                    href="/forgot-password"
                     onClick={onClose}
                     className="text-[15px] text-black underline-offset-2 hover:underline"
                   >
-                    Lost your password?
+                    Forget Password
                   </Link>
                 </div>
               </form>
 
-              {/* Register call-to-action */}
-              <div className="mt-9 border-t border-gray-200 pt-8 text-center">
-                <svg
-                  className="mx-auto mb-3 text-gray-400"
-                  width="76"
-                  height="76"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                >
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-                </svg>
-
-                <h3 className="mb-3 text-[26px] font-normal text-black">No account yet?</h3>
-                <p className="text-[15px] leading-relaxed text-gray-600">
-                  Registering for this site allows you to access your order status and history. Just
-                  fill in the fields below, and we&apos;ll get a new account set up for you in no
-                  time. We will only ask you for information necessary to make the purchase process
-                  faster and easier.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => switchMode('register')}
-                  className="mt-6 w-full rounded-md border-2 border-black bg-black py-4 text-[15px] font-bold uppercase tracking-wide text-white transition-colors hover:bg-white hover:text-black"
-                >
-                  Register
-                </button>
-              </div>
             </>
           )}
 
@@ -642,20 +574,6 @@ export default function AuthPanel({ open, onClose, initialMode = 'signin' }: Aut
                     autoComplete="new-password"
                   />
                 </div>
-
-                {!RECAPTCHA_SITE_KEY && showCaptcha && (
-                  <div className="rounded-md border border-amber-200 bg-amber-50 p-4">
-                    <p className="text-sm font-medium text-gray-700 mb-3">{captchaQuestion}</p>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={captchaAnswer}
-                      onChange={(e) => setCaptchaAnswer(e.target.value)}
-                      placeholder="Your answer"
-                      className={inputClass}
-                    />
-                  </div>
-                )}
 
                 <Recaptcha onChange={setCaptchaToken} />
 

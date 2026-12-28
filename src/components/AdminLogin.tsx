@@ -20,7 +20,7 @@ export default function AdminLogin() {
     try {
       console.log('[AdminLogin] Starting login process...');
       
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -92,31 +92,44 @@ export default function AdminLogin() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-white mb-2">
+              <label htmlFor="admin-email" className="block text-sm font-medium text-white mb-2">
                 Email Address
               </label>
               <input
+                id="admin-email"
                 type="email"
+                name="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
                 required
-                className="w-full px-4 py-3 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500 focus:outline-none focus:border-sapphire-500 transition-colors"
+                className="w-full min-h-12 touch-manipulation px-4 py-3 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500 focus:outline-none focus:border-sapphire-500 transition-colors"
                 placeholder="admin@example.com"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-white mb-2">
+              <label htmlFor="admin-password" className="block text-sm font-medium text-white mb-2">
                 Password
               </label>
               <input
+                id="admin-password"
                 type="password"
+                name="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
                 required
-                className="w-full px-4 py-3 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500 focus:outline-none focus:border-sapphire-500 transition-colors"
+                className="w-full min-h-12 touch-manipulation px-4 py-3 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500 focus:outline-none focus:border-sapphire-500 transition-colors"
                 placeholder="••••••••"
               />
+            </div>
+
+            <div className="text-right">
+              <Link href="/admin/forgot-password" className="text-sm text-sapphire-400 hover:text-sapphire-300">
+                Forget Password
+              </Link>
             </div>
 
             {error && (
@@ -141,15 +154,6 @@ export default function AdminLogin() {
           </p>
         </div>
 
-        <div className="mt-6 p-4 bg-midnight-900/50 rounded-lg border border-midnight-700">
-          <p className="text-xs text-midnight-400 text-center">
-            Demo Credentials:
-            <br />
-            Email: admin@stonesland.local
-            <br />
-            Password: admin123
-          </p>
-        </div>
       </div>
     </div>
   );

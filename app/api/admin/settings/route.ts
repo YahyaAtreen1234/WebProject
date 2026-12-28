@@ -1,6 +1,9 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
+import { isValidBusinessEmail, parseBusinessEmails } from '@/lib/businessEmails';
+
+export const dynamic = 'force-dynamic';
 
 function verifyAdmin(request: NextRequest) {
   try {
@@ -39,7 +42,7 @@ export async function GET(request: NextRequest) {
       settings = await prisma.siteSettings.create({
         data: {
           id: 'main',
-          siteName: 'StonesLand',
+          siteName: 'STONES LAND',
           siteTagline: 'Premium Gems & Minerals',
         },
       });
@@ -76,14 +79,7 @@ export async function PUT(request: NextRequest) {
       phone: body.phone || body.contactPhone,
     });
 
-    const {
-      siteName,
-      siteTagline,
-      logo,
-      email,
-      phone,
-      address,
-    } = body;
+    const { siteName, siteTagline, logo, email, phone, address } = body;
 
     // Validation
     if (!siteName || !siteTagline) {
@@ -94,37 +90,66 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    if (email !== undefined && email !== null && typeof email !== 'string') {
+      return NextResponse.json(
+        { error: 'Business emails must be provided as text' },
+        { status: 400 }
+      );
+    }
+
+    const emails = parseBusinessEmails(email);
+    if (emails.some((address) => !isValidBusinessEmail(address))) {
+      return NextResponse.json(
+        { error: 'Enter valid email addresses, one per line' },
+        { status: 400 }
+      );
+    }
+    const normalizedEmail = email === undefined ? undefined : emails.join('\n') || null;
+
+    // Footer-owned fields. Spread conditionally so a caller that submits only
+    // the general settings form does not blank out the footer copy, and vice
+    // versa — the two are edited on separate admin screens.
+    const optionalKeys = [
+      'newsletterHeading',
+      'newsletterText',
+      'addressHeading',
+      'copyrightText',
+      'facebookUrl',
+      'instagramUrl',
+      'twitterUrl',
+      'linkedinUrl',
+      'youtubeUrl',
+      'tiktokUrl',
+      'whatsappUrl',
+    ] as const;
+
+    const optional = Object.fromEntries(
+      optionalKeys
+        .filter((key) => body[key] !== undefined)
+        .map((key) => [key, body[key] === '' ? null : body[key]])
+    );
+
+    const data = {
+      siteName,
+      siteTagline,
+      logo,
+      email: normalizedEmail,
+      phone,
+      address,
+      ...optional,
+    };
+
     // Get existing settings or create new one
     let settings = await prisma.siteSettings.findFirst();
     console.log('[SettingsAPI] PUT: Found existing settings:', settings?.id);
 
     if (!settings) {
       console.log('[SettingsAPI] PUT: Creating new settings');
-      settings = await prisma.siteSettings.create({
-        data: {
-          id: 'main',
-          siteName,
-          siteTagline,
-          logo,
-          email,
-          phone,
-          address,
-        },
-      });
+      settings = await prisma.siteSettings.create({ data: { id: 'main', ...data } });
       console.log('[SettingsAPI] PUT: Settings created successfully');
     } else {
       console.log('[SettingsAPI] PUT: Updating existing settings');
-      settings = await prisma.siteSettings.update({
-        where: { id: 'main' },
-        data: {
-          siteName,
-          siteTagline,
-          logo,
-          email,
-          phone,
-          address,
-        },
-      });
+      settings = await prisma.siteSettings.update({ where: { id: 'main' }, data });
       console.log('[SettingsAPI] PUT: Settings updated successfully');
     }
 

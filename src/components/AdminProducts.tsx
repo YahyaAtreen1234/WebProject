@@ -12,6 +12,8 @@ interface Product {
   stock: number;
   category: string;
   featured: boolean;
+  trackingNumber?: string;
+  dealDeadline?: string;
   createdAt: string;
   totalSold?: number;
 }
@@ -36,6 +38,8 @@ export default function AdminProducts() {
     stock: '',
     image: '',
     featured: false,
+    trackingNumber: '',
+    dealDeadline: '',
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -98,6 +102,13 @@ export default function AdminProducts() {
     setError('');
     setSuccess('');
 
+    // Validation
+    if (!formData.title.trim()) return setError('Title is required');
+    if (!formData.description.trim()) return setError('Description is required');
+    if (!formData.price || isNaN(parseFloat(formData.price))) return setError('Price must be a valid number');
+    if (!formData.category) return setError('Category is required');
+    if (!formData.stock || isNaN(parseInt(formData.stock))) return setError('Stock must be a valid number');
+
     try {
       const savedToken = getStoredAdminToken() || token;
       if (!savedToken) {
@@ -111,34 +122,39 @@ export default function AdminProducts() {
         ? `/api/admin/products/${editingId}`
         : '/api/admin/products';
 
-      console.log('AdminProducts submit token:', savedToken?.slice(0, 20));
+      const payload = {
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        price: parseFloat(formData.price),
+        category: formData.category,
+        stock: parseInt(formData.stock),
+        image: formData.image || null,
+        featured: formData.featured,
+        trackingNumber: formData.trackingNumber || null,
+        dealDeadline: formData.dealDeadline || null,
+      };
+
       const response = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${savedToken}`,
         },
-        body: JSON.stringify({
-          title: formData.title,
-          description: formData.description,
-          price: parseFloat(formData.price),
-          category: formData.category,
-          stock: parseInt(formData.stock),
-          image: formData.image,
-          featured: formData.featured,
-        }),
+        body: JSON.stringify(payload),
       });
+
+      const errorData = await response.json();
 
       if (response.ok) {
         setSuccess(`Product ${editingId ? 'updated' : 'created'} successfully!`);
         fetchProducts();
         resetForm();
       } else {
-        const errorData = await response.json();
         setError(errorData.error || 'Failed to save product');
       }
     } catch (error) {
-      setError('An error occurred: ' + (error instanceof Error ? error.message : 'Unknown error'));
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      setError('An error occurred: ' + errorMsg);
       console.error('Error saving product:', error);
     }
   };
@@ -181,6 +197,8 @@ export default function AdminProducts() {
       stock: product.stock.toString(),
       image: '',
       featured: product.featured,
+      trackingNumber: product.trackingNumber || '',
+      dealDeadline: product.dealDeadline ? product.dealDeadline.split('T')[0] : '',
     });
     setShowForm(true);
   };
@@ -195,6 +213,8 @@ export default function AdminProducts() {
       stock: '',
       image: '',
       featured: false,
+      trackingNumber: '',
+      dealDeadline: '',
     });
     setShowForm(false);
   };
@@ -263,6 +283,24 @@ export default function AdminProducts() {
                 className="px-4 py-2 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500"
               />
             </div>
+
+            <input
+              type="text"
+              placeholder="Tracking Number / SKU (e.g., SKU-001, TRACK-12345)"
+              value={formData.trackingNumber}
+              onChange={(e) => setFormData({ ...formData, trackingNumber: e.target.value })}
+              className="w-full px-4 py-2 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500"
+            />
+            <p className="text-xs text-midnight-400">This tracking number will be shown to customers when they receive their order</p>
+
+            <input
+              type="date"
+              placeholder="Deal Deadline (e.g., 15-day money back)"
+              value={formData.dealDeadline}
+              onChange={(e) => setFormData({ ...formData, dealDeadline: e.target.value })}
+              className="w-full px-4 py-2 bg-midnight-800 border border-sapphire-500/30 rounded-lg text-white placeholder-midnight-500"
+            />
+            <p className="text-xs text-midnight-400">Optional: Set a deadline for a special promotion (will appear in carousel)</p>
 
             <div className="grid grid-cols-2 gap-4">
               <select

@@ -10,10 +10,10 @@ export async function POST(
   try {
     // Verify admin authentication
     const token = request.headers.get('Authorization')?.replace('Bearer ', '');
-    if (!token || !verifyToken(token)) {
+    if (!token || !verifyToken(token)?.adminId) {
       return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
+        { error: 'Admin access required' },
+        { status: 403 }
       );
     }
 

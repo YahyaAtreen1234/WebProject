@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useCart } from '@/context/CartContext';
 import { cartUtils } from '@/lib/cart';
 import {
@@ -33,8 +33,12 @@ export default function Navigation() {
   const [searchTerm, setSearchTerm] = useState('');
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const [atTop, setAtTop] = useState(true);
+  const [headerVisible, setHeaderVisible] = useState(true);
+  const tickingRef = useRef(false);
+  const lastScrollYRef = useRef(0);
+  const scrollDirectionRef = useRef<'up' | 'down' | null>(null);
+  const scrollDistanceRef = useRef(0);
 
   useEffect(() => {
     setIsClient(true);
@@ -106,35 +110,69 @@ export default function Navigation() {
     return () => document.removeEventListener('click', onDocumentClick);
   }, [accountMenuOpen]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const onDocumentClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest('#mobile-navigation-menu, [aria-controls="mobile-navigation-menu"]')) return;
+      setMobileMenuOpen(false);
+    };
+
+    document.addEventListener('click', onDocumentClick);
+    return () => document.removeEventListener('click', onDocumentClick);
+  }, [mobileMenuOpen]);
+
   const handleLogout = () => {
     clearStoredUserAuth();
     setAccountMenuOpen(false);
     window.location.href = '/';
   };
 
+  // Keep the guarantee strip at the top and hide the full navigation while
+  // scrolling down. A short direction threshold prevents trackpad jitter from
+  // repeatedly toggling the header.
   useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
+    const COLLAPSE_AT = 80;
+    const RESTORE_AT = 20;
+    const DIRECTION_THRESHOLD = 12;
 
-      // Show header if at top
-      if (currentScrollY < 50) {
-        setIsHeaderVisible(true);
-      }
-      // Hide header when scrolling down
-      else if (currentScrollY > lastScrollY) {
-        setIsHeaderVisible(false);
-      }
-      // Show header when scrolling up
-      else if (currentScrollY < lastScrollY) {
-        setIsHeaderVisible(true);
+    const evaluate = () => {
+      const y = Math.max(window.scrollY, 0);
+      setAtTop((wasAtTop) => (wasAtTop ? y <= COLLAPSE_AT : y <= RESTORE_AT));
+
+      const delta = y - lastScrollYRef.current;
+      if (y <= RESTORE_AT) {
+        setHeaderVisible(true);
+        scrollDirectionRef.current = null;
+        scrollDistanceRef.current = 0;
+      } else if (delta !== 0) {
+        const direction = delta > 0 ? 'down' : 'up';
+        if (direction !== scrollDirectionRef.current) {
+          scrollDirectionRef.current = direction;
+          scrollDistanceRef.current = 0;
+        }
+        scrollDistanceRef.current += Math.abs(delta);
+        if (scrollDistanceRef.current >= DIRECTION_THRESHOLD) {
+          setHeaderVisible(direction === 'up');
+        }
       }
 
-      setLastScrollY(currentScrollY);
+      lastScrollYRef.current = y;
+      tickingRef.current = false;
     };
 
-    window.addEventListener('scroll', handleScroll);
+    const handleScroll = () => {
+      // Coalesce bursts of scroll events into one update per frame.
+      if (tickingRef.current) return;
+      tickingRef.current = true;
+      window.requestAnimationFrame(evaluate);
+    };
+
+    evaluate();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,12 +203,26 @@ export default function Navigation() {
 
   return (
     <header
-      className="sticky top-0 z-50 bg-white transition-transform duration-300 ease-in-out"
-      style={{ transform: isHeaderVisible ? 'translateY(0)' : 'translateY(-100%)' }}
+      className={`sticky top-0 z-50 bg-white transition-transform duration-300 ease-out motion-reduce:transition-none ${
+        mobileMenuOpen ? 'transform-none' : headerVisible ? 'translate-y-0' : '-translate-y-full'
+      }`}
     >
-      {/* Money Back Guarantee Banner */}
-      <div className="bg-red-900 text-white py-2 px-4 sm:px-6 text-center text-sm font-semibold">
-        Shop with confidence with our 15 day money back guarantee
+      {/* Money Back Guarantee Banner — collapses away once the page is scrolled,
+          and comes back only on a return to the top. `grid-template-rows` is
+          animated rather than max-height so the strip's own height stays the
+          bound, with no arbitrary ceiling to guess at and no easing dead time
+          if the text ever wraps to two lines. */}
+      <div
+        aria-hidden={!atTop}
+        className={`grid overflow-hidden bg-emerald-900 text-gold-100 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
+          atTop ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0">
+          <p className="px-4 py-2 text-center text-sm font-semibold sm:px-6">
+            Shop with confidence with our 15 day money back guarantee
+          </p>
+        </div>
       </div>
 
       {/* Top Navigation */}
@@ -212,9 +264,29 @@ export default function Navigation() {
       {/* Main Header */}
       <div className="bg-gray-50 px-4 sm:px-6 py-4">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between gap-4">
+          <div className="relative flex items-center justify-between gap-2 sm:gap-4">
+            {/* Mobile Menu Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation-menu"
+              className="mr-auto flex items-center gap-2 text-base font-semibold text-black sm:hidden"
+            >
+              <span aria-hidden="true" className="text-2xl leading-none">☰</span>
+              <span>MENU</span>
+            </button>
+
             {/* Logo */}
-            <Logo label="StonesLand" tagline="Premium Gems & Minerals" size={48} />
+            <div className="absolute left-1/2 -translate-x-1/2 scale-[0.833333] sm:static sm:translate-x-0 sm:scale-100">
+              <Logo
+                label="STONES LAND"
+                tagline="Premium Gems & Minerals"
+                labelClassName="text-base sm:text-xl font-bold text-black tracking-tight [word-spacing:-0.08em]"
+                size={48}
+              />
+            </div>
 
             {/* Search Bar */}
             <form onSubmit={handleSearch} className="flex-1 max-w-md hidden sm:flex">
@@ -236,9 +308,9 @@ export default function Navigation() {
             </form>
 
             {/* Account Icons */}
-            <div className="flex items-center gap-3 sm:gap-4">
+            <div className="hidden items-center gap-2 sm:flex sm:gap-4">
               {user ? (
-                <div className="relative" data-account-menu>
+                <div className="relative hidden sm:block" data-account-menu>
                   <button
                     type="button"
                     onClick={() => setAccountMenuOpen((open) => !open)}
@@ -300,18 +372,26 @@ export default function Navigation() {
                 <button
                   type="button"
                   onClick={() => setAuthPanelOpen(true)}
-                  className="text-xs sm:text-sm font-semibold text-black hover:text-gray-600"
+                  className="hidden text-xs font-semibold text-black hover:text-gray-600 sm:block sm:text-sm"
                 >
                   LOGIN / REGISTER
                 </button>
               )}
-              <Link href="/wishlist" className="relative text-xl hover:text-gray-600" title="Wishlist">
+              <Link
+                href="/wishlist"
+                className="relative text-xl hover:text-gray-600"
+                title="Wishlist"
+              >
                 ♡
                 <span className="absolute -top-2 -right-2 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
                   {wishlistCount}
                 </span>
               </Link>
-              <Link href="/compare" className="relative text-xl hover:text-gray-600" title="Compare">
+              <Link
+                href="/compare"
+                className="relative text-xl hover:text-gray-600"
+                title="Compare"
+              >
                 ⟷
                 <span className="absolute -top-2 -right-2 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
                   {compareCount}
@@ -321,18 +401,22 @@ export default function Navigation() {
                 🛒
                 <span className="absolute -top-2 -right-2 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{cartCount}</span>
               </Link>
-              <Link href="/cart" className="text-sm font-bold text-gold-600 hover:text-gray-600">
+              <Link href="/cart" className="hidden text-sm font-bold text-gold-600 hover:text-gray-600 sm:block">
                 ${cartSubtotal.toFixed(2)}
               </Link>
             </div>
 
-            {/* Mobile Menu Button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="sm:hidden text-2xl"
+            <Link
+              href="/cart"
+              className="relative ml-auto flex h-10 w-10 items-center justify-center text-xl text-black hover:text-gray-600 sm:hidden"
+              title="Cart"
+              aria-label={`Cart, ${cartCount} items`}
             >
-              ☰
-            </button>
+              🛒
+              <span className="absolute right-0 top-0 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1 text-xs text-white">
+                {cartCount}
+              </span>
+            </Link>
           </div>
 
           {/* Mobile Search */}
@@ -348,6 +432,25 @@ export default function Navigation() {
               🔍
             </button>
           </form>
+
+          <div className="grid grid-cols-2 gap-2 pt-3 sm:hidden">
+            <Link
+              href="/wishlist"
+              className="flex min-w-0 items-center justify-center gap-1.5 rounded border border-gray-200 px-2 py-2 text-sm text-black hover:bg-gray-100"
+            >
+              <span aria-hidden="true" className="text-lg font-bold text-rose-700">♥</span>
+              <span>Wishlist</span>
+              <span className="rounded-full bg-red-600 px-1.5 text-xs text-white">{wishlistCount}</span>
+            </Link>
+            <Link
+              href="/compare"
+              className="flex min-w-0 items-center justify-center gap-1.5 rounded border border-gray-200 px-2 py-2 text-sm text-black hover:bg-gray-100"
+            >
+              <span aria-hidden="true" className="text-lg font-bold text-blue-700">⟷</span>
+              <span>Compare</span>
+              <span className="rounded-full bg-red-600 px-1.5 text-xs text-white">{compareCount}</span>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -404,21 +507,35 @@ export default function Navigation() {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="sm:hidden bg-white border-t border-gray-200 px-4 py-3 space-y-3">
+        <div
+          id="mobile-navigation-menu"
+          className="fixed inset-y-0 left-0 z-[60] flex h-dvh w-1/2 max-w-sm flex-col overflow-y-auto border-r border-gray-700 bg-black px-4 py-5 text-white shadow-xl sm:hidden"
+        >
+          <div className="mb-5 flex items-center justify-between border-b border-gray-700 pb-4">
+            <div role="heading" aria-level={2} className="text-xl font-bold tracking-wider text-white">MENU</div>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close menu"
+              className="rounded px-3 py-2 text-sm font-semibold text-white hover:bg-gray-800"
+            >
+              CLOSE <span aria-hidden="true" className="ml-1 text-lg">×</span>
+            </button>
+          </div>
           {user ? (
-            <div className="border-b border-gray-200 pb-3">
-              <p className="py-2 text-sm font-semibold text-black truncate">👤 {user.email}</p>
+            <div className="border-b border-gray-700 pb-3">
+              <p className="truncate py-2 text-sm font-semibold text-white">👤 {user.email}</p>
               <Link
                 href="/user/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block py-2 hover:text-gray-600"
+                className="block py-3 font-semibold text-white hover:bg-gray-800 hover:text-white"
               >
                 MY ACCOUNT
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="block w-full py-2 text-left font-semibold text-red-600 hover:text-red-700"
+                className="block w-full py-3 text-left font-semibold text-red-400 hover:bg-gray-800 hover:text-red-300"
               >
                 LOG OUT
               </button>
@@ -430,23 +547,26 @@ export default function Navigation() {
                 setMobileMenuOpen(false);
                 setAuthPanelOpen(true);
               }}
-              className="block w-full text-left py-2 font-semibold hover:text-gray-600"
+              className="block w-full border-b border-gray-700 py-3 text-left font-semibold text-white hover:bg-gray-800 hover:text-white"
             >
               LOGIN / REGISTER
             </button>
           )}
-          <Link href="/shop" className="block py-2 hover:text-gray-600">SHOP</Link>
-          <Link href="/gallery" className="block py-2 hover:text-gray-600">GEMSTONES</Link>
-          <Link href="/tracking" className="block py-2 hover:text-gray-600">TRACK ORDER</Link>
-          <Link href="/auctions" className="block py-2 hover:text-gray-600">AUCTIONS</Link>
-          <Link href="/about" className="block py-2 hover:text-gray-600">ABOUT US</Link>
-          <Link href="/contact" className="block py-2 hover:text-gray-600">CONTACT</Link>
-          <div className="flex gap-3 text-xs py-2">
-            <select value={language} onChange={(e) => setLanguage(e.target.value)} className="border rounded px-2 py-1">
+          <Link href="/" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">HOME</Link>
+          <Link href="/shop" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">SHOP</Link>
+          <Link href="/gallery" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">GEMSTONES</Link>
+          <Link href="/wishlist" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">WISHLIST</Link>
+          <Link href="/compare" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">COMPARE</Link>
+          <Link href="/tracking" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">TRACK ORDER</Link>
+          <Link href="/auctions" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">AUCTIONS</Link>
+          <Link href="/about" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">ABOUT US</Link>
+          <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="block border-b border-gray-800 py-3 font-semibold text-white hover:bg-gray-800 hover:text-white">CONTACT</Link>
+          <div className="flex gap-3 py-4 text-xs">
+            <select value={language} onChange={(e) => setLanguage(e.target.value)} className="rounded border border-gray-600 bg-gray-900 px-2 py-2 text-white">
               <option>ENGLISH</option>
               <option>ESPAÑOL</option>
             </select>
-            <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="border rounded px-2 py-1">
+            <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="rounded border border-gray-600 bg-gray-900 px-2 py-2 text-white">
               <option>USD</option>
               <option>EUR</option>
             </select>

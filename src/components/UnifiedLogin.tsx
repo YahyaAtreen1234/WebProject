@@ -64,7 +64,7 @@ export default function UnifiedLogin() {
           email: account.email,
           role: account.role,
         }));
-        router.push('/user/dashboard');
+        router.push('/');
       }
     } catch (err) {
       setError('Login failed. Please try again.');
@@ -72,16 +72,6 @@ export default function UnifiedLogin() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDemoAdmin = () => {
-    setEmail('admin@stonesland.com');
-    setPassword('AdminPassword123!');
-  };
-
-  const handleDemoUser = () => {
-    setEmail('john@example.com');
-    setPassword('UserPassword123!');
   };
 
   return (
@@ -112,30 +102,37 @@ export default function UnifiedLogin() {
           <form onSubmit={handleLogin} className="space-y-4 mb-6">
             {/* Email */}
             <div>
-              <label className="block text-white font-semibold text-sm mb-2">Email Address</label>
+              <label htmlFor="unified-login-email" className="block text-white font-semibold text-sm mb-2">Email Address</label>
               <input
+                id="unified-login-email"
+                name="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
                 placeholder="your@email.com"
                 required
-                className="w-full px-4 py-2.5 bg-midnight-800 border border-midnight-700 rounded-lg text-white placeholder-midnight-500 focus:border-sapphire-500 focus:outline-none transition-colors"
+                className="w-full min-h-12 touch-manipulation px-4 py-2.5 bg-midnight-800 border border-midnight-700 rounded-lg text-white placeholder-midnight-500 focus:border-sapphire-500 focus:outline-none transition-colors"
               />
               <p className="text-midnight-500 text-xs mt-1">Use your admin or user email</p>
             </div>
 
             {/* Password */}
             <div>
-              <label className="block text-white font-semibold text-sm mb-2">Password</label>
+              <label htmlFor="unified-login-password" className="block text-white font-semibold text-sm mb-2">Password</label>
               <div className="relative">
                 <input
+                  id="unified-login-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   required
-                  className="w-full px-4 py-2.5 bg-midnight-800 border border-midnight-700 rounded-lg text-white placeholder-midnight-500 focus:border-sapphire-500 focus:outline-none transition-colors"
+                  className="w-full min-h-12 touch-manipulation px-4 py-2.5 pr-24 bg-midnight-800 border border-midnight-700 rounded-lg text-white placeholder-midnight-500 focus:border-sapphire-500 focus:outline-none transition-colors"
                 />
                 <button
                   type="button"
@@ -151,6 +148,11 @@ export default function UnifiedLogin() {
               {capsLock && (
                 <p className="text-gold-400 text-xs mt-2">⚠️ Caps Lock is on</p>
               )}
+              <div className="text-right">
+                <Link href="/forgot-password" className="text-xs text-sapphire-400 hover:text-sapphire-300">
+                  Forget Password
+                </Link>
+              </div>
             </div>
 
             {/* Submit Button */}
@@ -163,25 +165,6 @@ export default function UnifiedLogin() {
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
-
-          {/* Demo Buttons */}
-          <div className="space-y-2 mb-6">
-            <p className="text-midnight-400 text-sm text-center">Demo Accounts:</p>
-            <button
-              type="button"
-              onClick={handleDemoAdmin}
-              className="w-full px-4 py-2 bg-amethyst-600/20 border border-amethyst-500/30 text-amethyst-300 rounded-lg hover:bg-amethyst-600/30 transition-colors font-semibold text-sm"
-            >
-              👑 Admin Demo
-            </button>
-            <button
-              type="button"
-              onClick={handleDemoUser}
-              className="w-full px-4 py-2 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 rounded-lg hover:bg-emerald-600/30 transition-colors font-semibold text-sm"
-            >
-              👤 User Demo
-            </button>
-          </div>
 
           {/* Divider */}
           <div className="flex items-center gap-3 mb-6">
@@ -211,28 +194,12 @@ export default function UnifiedLogin() {
             </div>
           </div>
 
-          {/* Account Info */}
-          <div className="p-4 bg-midnight-800/30 rounded-lg border border-midnight-700">
-            <p className="text-white font-semibold text-sm mb-3">📋 Demo Credentials:</p>
-            <div className="space-y-2 text-xs text-midnight-300">
-              <div>
-                <p className="text-gold-400 font-semibold">Admin Account:</p>
-                <p>📧 admin@stonesland.com</p>
-                <p>🔐 AdminPassword123!</p>
-              </div>
-              <div className="pt-2 border-t border-midnight-600">
-                <p className="text-emerald-400 font-semibold">User Account:</p>
-                <p>📧 john@example.com</p>
-                <p>🔐 UserPassword123!</p>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Footer */}
         <div className="mt-6 text-center text-midnight-400 text-sm">
           <p>
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link href="/" className="text-sapphire-400 hover:text-sapphire-300 font-semibold">
               Back to Home
             </Link>

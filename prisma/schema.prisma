@@ -34,11 +34,26 @@ model User {
   supportTickets      SupportTicket[]
   productComparisons  ProductComparison[]
   reviews             ProductReview[]
+  passwordResetToken  PasswordResetToken?
 
   @@index([email])
   @@index([emailVerified])
   @@index([role])
   @@index([status])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
 
 model Wishlist {
@@ -64,23 +79,27 @@ model Compare {
 }
 
 model Product {
-  id        String     @id @default(cuid())
-  title     String     @unique
-  description String
-  price     Float
-  image     String?              // Main/featured image (for backward compatibility)
-  images    String     @default("[]") // JSON array of image URLs
-  category  String
-  stock     Int        @default(0)
-  featured  Boolean    @default(false)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id              String     @id @default(cuid())
+  title           String     @unique
+  description     String
+  price           Float
+  image           String?              // Main/featured image (for backward compatibility)
+  images          String     @default("[]") // JSON array of image URLs
+  category        String
+  stock           Int        @default(0)
+  featured        Boolean    @default(false)
+  trackingNumber  String?              // SKU/Tracking number for customer orders
+  dealDeadline    DateTime?            // Deadline for special promotion (e.g., 15-day money back)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
-  orderItems OrderItem[]
-  reviews    ProductReview[]
+  orderItems      OrderItem[]
+  reviews         ProductReview[]
 
   @@index([category])
   @@index([featured])
+  @@index([trackingNumber])
+  @@index([dealDeadline])
 }
 
 model ProductReview {
@@ -173,16 +192,18 @@ model Order {
 }
 
 model OrderItem {
-  id        String   @id @default(cuid())
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderId   String
-  product   Product  @relation(fields: [productId], references: [id])
-  productId String
-  quantity  Int
-  price     Float
-  title     String
+  id              String   @id @default(cuid())
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId         String
+  product         Product  @relation(fields: [productId], references: [id])
+  productId       String
+  quantity        Int
+  price           Float
+  title           String
+  trackingNumber  String?  // Product's tracking number at time of order
 
   @@index([orderId])
+  @@index([trackingNumber])
 }
 
 model Contact {
@@ -687,6 +708,35 @@ model GuaranteePolicy {
   updatedAt       DateTime  @updatedAt
 }
 
+/// A column of links in the site footer. Titles, order and membership are all
+/// admin-controlled, so columns can be renamed, reordered, added or retired
+/// without a deploy.
+model FooterSection {
+  id        String       @id @default(cuid())
+  title     String
+  sortOrder Int          @default(0)
+  active    Boolean      @default(true)
+  links     FooterLink[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+model FooterLink {
+  id        String        @id @default(cuid())
+  section   FooterSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  sectionId String
+  label     String
+  url       String
+  sortOrder Int           @default(0)
+  active    Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([sectionId, active, sortOrder])
+}
+
 model SiteSettings {
   id                String    @id @default("main")
   siteName          String    @default("StonesLand")
@@ -701,11 +751,22 @@ model SiteSettings {
   phone             String?
   address           String?
 
+  // Footer: subscribe column
+  newsletterHeading String?
+  newsletterText    String?
+
+  // Footer: address column + closing line
+  addressHeading    String?
+  copyrightText     String?
+
   // Social media
   instagramUrl      String?
   twitterUrl        String?
   facebookUrl       String?
   linkedinUrl       String?
+  youtubeUrl        String?
+  tiktokUrl         String?
+  whatsappUrl       String?
 
   // SEO
   seoTitle          String?
@@ -716,6 +777,27 @@ model SiteSettings {
   updatedAt         DateTime  @updatedAt
 
   @@unique([id])
+}
+
+model Banner {
+  id          String    @id @default(cuid())
+  type        String    @default("hero")   // announcement | hero | promo
+  title       String
+  subtitle    String?
+  image       String?
+  link        String?
+  buttonText  String?
+  bgColor     String?                      // tailwind gradient classes, e.g. "from-yellow-400 to-amber-500"
+  active      Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  startDate   DateTime?                    // optional schedule window
+  endDate     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([type])
+  @@index([active])
+  @@index([sortOrder])
 }
 
 // Update User model to include relations

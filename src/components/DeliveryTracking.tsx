@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 interface TrackingEvent {
   id: string;
@@ -36,32 +36,53 @@ export default function DeliveryTracking({
 }) {
   const [delivery, setDelivery] = useState<DeliveryData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  useEffect(() => {
-    const fetchTracking = async () => {
-      try {
-        setLoading(true);
-        const response = await fetch(
-          `/api/deliveries/tracking?trackingNumber=${trackingNumber}`
-        );
-        if (!response.ok) throw new Error('Failed to fetch tracking');
-        const data = await response.json();
-        setDelivery(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error fetching tracking');
-      } finally {
-        setLoading(false);
+  const fetchTracking = useCallback(async (background = false) => {
+    if (!background) setLoading(true);
+    else setRefreshing(true);
+
+    try {
+      const response = await fetch(
+        `/api/deliveries/tracking?trackingNumber=${encodeURIComponent(trackingNumber)}`,
+        { cache: 'no-store' }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch tracking');
       }
-    };
 
-    if (trackingNumber) {
-      fetchTracking();
-      // Refresh every 30 seconds
-      const interval = setInterval(fetchTracking, 30000);
-      return () => clearInterval(interval);
+      setDelivery(data);
+      setError(null);
+      setRefreshError('');
+      setLastUpdated(new Date());
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error fetching tracking';
+      if (background) {
+        setRefreshError(message);
+      } else {
+        setError(message);
+        setDelivery(null);
+      }
+    } finally {
+      if (background) setRefreshing(false);
+      else setLoading(false);
     }
   }, [trackingNumber]);
+
+  useEffect(() => {
+    if (!trackingNumber) return;
+
+    void fetchTracking();
+    const interval = window.setInterval(() => {
+      void fetchTracking(true);
+    }, 30_000);
+
+    return () => window.clearInterval(interval);
+  }, [fetchTracking, trackingNumber]);
 
   if (loading) {
     return (
@@ -90,29 +111,50 @@ export default function DeliveryTracking({
   };
 
   const statusSteps = ['pending', 'picked', 'in_transit', 'out_for_delivery', 'delivered'];
-  const currentStepIndex = Math.max(
-    0,
-    statusSteps.indexOf(delivery.status)
-  );
+  const currentStepIndex = statusSteps.indexOf(delivery.status);
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div className="card-glass backdrop-blur-md p-6 rounded-2xl">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-sm text-midnight-400 mb-1">Tracking Number</p>
             <p className="text-xl font-bold text-white font-mono">
               {delivery.trackingNumber}
             </p>
-          </div>
-          <div>
-            <p className="text-sm text-midnight-400 mb-1">Carrier</p>
-            <p className="text-lg font-semibold text-sapphire-300">
-              {delivery.carrier} • {delivery.shippingMethod}
+            <p className="mt-2 text-xs text-midnight-400">
+              {lastUpdated
+                ? `Last checked ${lastUpdated.toLocaleTimeString()}`
+                : 'Waiting for first update'}
+              {refreshing ? ' · Checking for updates…' : ''}
             </p>
           </div>
+          <div className="flex items-center gap-3">
+            <span className={`rounded-full px-3 py-1.5 text-sm font-semibold text-white ${statusColors[delivery.status] || 'bg-midnight-700'}`}>
+              {delivery.status.replace(/_/g, ' ')}
+            </span>
+            <button
+              type="button"
+              onClick={() => void fetchTracking(true)}
+              disabled={refreshing}
+              className="rounded-lg border border-sapphire-500/30 px-3 py-2 text-sm text-sapphire-200 transition hover:border-sapphire-300 disabled:opacity-50"
+            >
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </div>
         </div>
+        <div className="mt-5 border-t border-sapphire-500/15 pt-4">
+          <p className="text-sm text-midnight-400 mb-1">Carrier</p>
+          <p className="text-lg font-semibold text-sapphire-300">
+            {delivery.carrier} · {delivery.shippingMethod}
+          </p>
+        </div>
+        {refreshError && (
+          <p className="mt-4 text-sm text-rose-300" role="status">
+            Could not refresh tracking. Showing the last received update.
+          </p>
+        )}
       </div>
 
       {/* Status Timeline */}
@@ -121,7 +163,7 @@ export default function DeliveryTracking({
 
         <div className="space-y-6">
           {statusSteps.map((step, index) => {
-            const isCompleted = index <= currentStepIndex;
+            const isCompleted = currentStepIndex >= 0 && index <= currentStepIndex;
             const isCurrent = index === currentStepIndex;
 
             return (
@@ -201,7 +243,9 @@ export default function DeliveryTracking({
           <h4 className="font-bold text-white mb-4">Estimated Delivery</h4>
           <div className="space-y-2">
             <p className="text-2xl font-bold text-sapphire-300">
-              {new Date(delivery.estimatedDelivery || '').toLocaleDateString()}
+              {delivery.estimatedDelivery
+                ? new Date(delivery.estimatedDelivery).toLocaleDateString()
+                : 'Not available yet'}
             </p>
             {delivery.actualDelivery && (
               <p className="text-sm text-emerald-300">

@@ -1,15 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
 
 interface TrackingData {
   trackingNumber: string;
   status: string;
   carrier: string;
-  currentLocation: string;
-  estimatedDelivery: string;
-  actualDelivery?: string;
+  currentLocation: string | null;
+  estimatedDelivery: string | null;
+  actualDelivery?: string | null;
   order: {
     id: string;
     customerName: string;
@@ -33,28 +32,64 @@ export default function TrackingPage() {
   const [trackingNumber, setTrackingNumber] = useState('');
   const [tracking, setTracking] = useState<TrackingData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [refreshError, setRefreshError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+  const loadTracking = useCallback(async (value: string, background = false) => {
+    const normalizedNumber = value.trim().toUpperCase();
+    if (background) setRefreshing(true);
+    else {
+      setLoading(true);
+      setError('');
+      setRefreshError('');
+      setTracking(null);
+      setTrackingNumber(normalizedNumber);
+    }
 
     try {
-      const response = await fetch(`/api/tracking?trackingNumber=${encodeURIComponent(trackingNumber)}`);
+      const response = await fetch(
+        `/api/tracking?trackingNumber=${encodeURIComponent(normalizedNumber)}`,
+        { cache: 'no-store' }
+      );
+      const data = await response.json();
       if (!response.ok) {
-        const data = await response.json();
         throw new Error(data.error || 'Tracking number not found');
       }
-      const data = await response.json();
+
       setTracking(data);
+      setError('');
+      setRefreshError('');
+      setLastUpdated(new Date());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error fetching tracking information');
-      setTracking(null);
+      const message = err instanceof Error ? err.message : 'Error fetching tracking information';
+      if (background) {
+        setRefreshError(message);
+      } else {
+        setError(message);
+        setTracking(null);
+      }
     } finally {
-      setLoading(false);
+      if (background) setRefreshing(false);
+      else setLoading(false);
     }
+  }, []);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    void loadTracking(trackingNumber);
   };
+
+  useEffect(() => {
+    if (!tracking?.trackingNumber) return;
+
+    const interval = window.setInterval(() => {
+      void loadTracking(tracking.trackingNumber, true);
+    }, 30_000);
+
+    return () => window.clearInterval(interval);
+  }, [loadTracking, tracking?.trackingNumber]);
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
@@ -87,31 +122,33 @@ export default function TrackingPage() {
         <div className="text-center mb-12">
           <h1 className="mb-4 text-4xl md:text-5xl font-display text-gradient">Track Your Order</h1>
           <p className="text-lg text-midnight-200 max-w-2xl mx-auto">
-            Enter your tracking number to see real-time updates on your precious gemstone delivery
+            Enter your tracking number. This page checks for new delivery updates every 30 seconds.
           </p>
         </div>
 
         {/* Search Form */}
         <div className="max-w-2xl mx-auto mb-12">
           <form onSubmit={handleSearch} className="space-y-4">
-            <div className="relative">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <input
                 type="text"
-                placeholder="Enter tracking number (e.g., TRK-20260614-A1B2)"
+                placeholder="e.g., TRK-YYYYMMDD-A1B2"
                 value={trackingNumber}
                 onChange={(e) => setTrackingNumber(e.target.value.toUpperCase())}
-                className="w-full px-6 py-4 rounded-lg bg-midnight-800/50 border border-sapphire-500/30 text-white placeholder-midnight-400 focus:outline-none focus:border-sapphire-400 focus:ring-2 focus:ring-sapphire-400/50 transition-all"
+                required
+                autoComplete="off"
+                className="min-w-0 flex-1 px-5 py-4 rounded-lg bg-midnight-800/50 border border-sapphire-500/30 text-white placeholder-midnight-400 focus:outline-none focus:border-sapphire-400 focus:ring-2 focus:ring-sapphire-400/50 transition-all"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="absolute right-2 top-1/2 -translate-y-1/2 px-6 py-2 btn-primary text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-3 btn-primary text-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? 'Searching...' : 'Track →'}
               </button>
             </div>
             <p className="text-sm text-midnight-400">
-              💡 Tip: You can find your tracking number in your order confirmation email
+              Find this number in your shipping confirmation or order details.
             </p>
           </form>
         </div>
@@ -128,21 +165,44 @@ export default function TrackingPage() {
           <div className="max-w-4xl mx-auto space-y-8">
             {/* Status Overview */}
             <div className="card-glass backdrop-blur-md p-8 rounded-2xl">
-              <div className="flex items-start justify-between mb-6">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between mb-6">
                 <div>
                   <p className="text-sm text-midnight-300 mb-2">Tracking Number</p>
                   <code className="text-xl font-mono text-sapphire-300">
                     {tracking.trackingNumber}
                   </code>
+                  <p className="mt-2 text-xs text-midnight-400">
+                    {lastUpdated ? `Last checked ${lastUpdated.toLocaleTimeString()}` : ''}
+                    {refreshing ? ' · Checking for updates…' : ''}
+                  </p>
                 </div>
-                <div
-                  className={`px-4 py-2 rounded-full text-sm font-bold ${getStatusColor(
-                    tracking.status
-                  )}`}
-                >
-                  {getStatusIcon(tracking.status)} {tracking.status.replace('_', ' ')}
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`px-4 py-2 rounded-full text-sm font-bold ${getStatusColor(
+                      tracking.status
+                    )}`}
+                  >
+                    {getStatusIcon(tracking.status)} {tracking.status.replace(/_/g, ' ')}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void loadTracking(tracking.trackingNumber, true)}
+                    disabled={refreshing}
+                    className="rounded-lg border border-sapphire-500/30 px-3 py-2 text-sm text-sapphire-200 transition hover:border-sapphire-300 disabled:opacity-50"
+                  >
+                    {refreshing ? 'Refreshing…' : 'Refresh'}
+                  </button>
                 </div>
               </div>
+              <p className="mb-6 text-sm text-midnight-400">
+                Updates are posted when the carrier or store team records a scan. This page refreshes
+                automatically every 30 seconds; it does not receive live GPS data.
+              </p>
+              {refreshError && (
+                <p className="mb-6 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300" role="status">
+                  Could not refresh tracking. Showing the last received update.
+                </p>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
@@ -158,12 +218,14 @@ export default function TrackingPage() {
                 <div>
                   <p className="text-sm text-midnight-300 mb-2">Estimated Delivery</p>
                   <p className="text-lg text-gold-300">
-                    {new Date(tracking.estimatedDelivery).toLocaleDateString('en-US', {
-                      weekday: 'long',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
+                    {tracking.estimatedDelivery
+                      ? new Date(tracking.estimatedDelivery).toLocaleDateString('en-US', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })
+                      : 'Not available yet'}
                   </p>
                 </div>
                 {tracking.actualDelivery && (
@@ -257,25 +319,25 @@ export default function TrackingPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
               <div className="card-glass backdrop-blur-md p-8 rounded-2xl text-center">
                 <div className="text-4xl mb-4">📍</div>
-                <h3 className="font-bold text-white mb-2">Real-time Tracking</h3>
+                <h3 className="font-bold text-white mb-2">Automatic Refresh</h3>
                 <p className="text-sm text-midnight-300">
-                  Track your package in real-time with GPS coordinates and location updates
+                  New recorded updates appear automatically every 30 seconds. Live GPS is not connected.
                 </p>
               </div>
 
               <div className="card-glass backdrop-blur-md p-8 rounded-2xl text-center">
                 <div className="text-4xl mb-4">🚚</div>
-                <h3 className="font-bold text-white mb-2">Multiple Carriers</h3>
+                <h3 className="font-bold text-white mb-2">Shipment Details</h3>
                 <p className="text-sm text-midnight-300">
-                  Supported carriers: FedEx, UPS, DHL, and local delivery services
+                  Carrier, delivery estimate, and each posted status are shown when available.
                 </p>
               </div>
 
               <div className="card-glass backdrop-blur-md p-8 rounded-2xl text-center">
-                <div className="text-4xl mb-4">🔔</div>
-                <h3 className="font-bold text-white mb-2">Notifications</h3>
+                <div className="text-4xl mb-4">💬</div>
+                <h3 className="font-bold text-white mb-2">Need Help?</h3>
                 <p className="text-sm text-midnight-300">
-                  Get email and SMS updates at every delivery milestone
+                  Contact support with your tracking number if an update looks incorrect.
                 </p>
               </div>
             </div>
@@ -287,15 +349,15 @@ export default function TrackingPage() {
                 {[
                   {
                     q: 'How do I find my tracking number?',
-                    a: 'Your tracking number was sent to you via email when your order shipped. Check your order confirmation email or contact our support team.',
+                    a: 'Your tracking number is shown in your shipping confirmation and order details.',
                   },
                   {
                     q: 'What do the different statuses mean?',
-                    a: 'Pending = processing, Picked = packed, In Transit = on the way, Out for Delivery = arriving today, Delivered = completed, Failed = delivery issue.',
+                    a: 'Statuses and locations are updated when a carrier scan or store update is recorded. This page refreshes every 30 seconds.',
                   },
                   {
                     q: 'How long does delivery take?',
-                    a: 'Standard delivery takes 5-7 business days. Express delivery is 2-3 days. Overnight delivery available upon request.',
+                    a: 'Check the estimated delivery date above. It is set when the shipment is created and may change if the carrier reports a delay.',
                   },
                   {
                     q: 'Can I change my delivery address?',
